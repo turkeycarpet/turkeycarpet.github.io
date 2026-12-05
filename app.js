@@ -156,7 +156,7 @@ function go(screen) { S.screen = screen; S.anim = true; render(); window.scrollT
 
 /* ---------- TOP BAR + MENU + PAGE HERO ---------- */
 function topBar() {
-  return `<div style="padding:12px 14px 0"><div class="row" style="justify-content:space-between;background:var(--head);border-radius:22px;padding:8px 10px 8px 14px;box-shadow:0 6px 18px var(--shadow);border:1px solid var(--headBd)">
+  return `<div class="topwrap" style="padding:12px 14px 0"><div class="row" style="justify-content:space-between;background:var(--head);border-radius:22px;padding:8px 10px 8px 14px;box-shadow:0 6px 18px var(--shadow);border:1px solid var(--headBd)">
       <button data-act="home" aria-label="Home" style="border:0;background:transparent;padding:0;display:flex;max-width:56%"><img src="logo-wide.png" alt="Turkey Carpet Centre" style="height:32px;width:auto;max-width:100%;object-fit:contain;display:block"></button>
       <div class="row" style="gap:8px">
         <button class="icon-btn" data-act="find" aria-label="Find stock" style="width:40px;height:40px;background:var(--searchBtn);border:1px solid var(--pillBd);color:#15161A">${ic('search', 18, 'currentColor', 2.2)}</button>
@@ -185,17 +185,44 @@ function menuHTML() {
           ${ic('chevR', 16, '#8A93A8', 2.2)}</button>`).join('')}</div>`).join('')}
   </aside>`;
 }
-/* hero banner art, keyed by page */
-const HERO = { shops: ['store', 'layers', 'roll'], items: ['roll', 'ruler', 'scissors'], sale: ['plus', 'calc', 'receipt'], today: ['receipt', 'down', 'up'],
-  settings: ['gear', 'globe', 'user'], lang: ['globe', 'gear', 'check'], login: ['lock', 'user', 'store'], stock: ['box', 'up', 'roll'], sales: ['calc', 'receipt', 'down'], find: ['search', 'roll', 'layers'] };
-function heroArt(key) {
+/* ---------- PAGE HERO (ZEST-style illustrated banner) ---------- */
+const HERO = {
+  shops: ['store', 'layers', 'roll', 'Stock in each shop'], items: ['roll', 'ruler', 'scissors', 'All carpets and metres per roll'],
+  sale: ['plus', 'calc', 'receipt', 'Add a sale or stock in'], today: ['receipt', 'down', 'up', "Your shop's entries today"],
+  settings: ['gear', 'globe', 'user', 'Language, logins, items and shops'], lang: ['globe', 'gear', 'check', 'Choose app language'],
+  login: ['lock', 'user', 'store', 'Each shop sees only its own sales'], stock: ['box', 'up', 'roll', 'Add new rolls to a shop'],
+  sales: ['calc', 'receipt', 'down', 'All past sales of your shop'], find: ['search', 'roll', 'layers', 'Which shop has which carpet']
+};
+function heroArtHTML(key) {
   const [a, b, c] = HERO[key] || HERO.settings;
-  return `<div class="hero-art${key === 'today' || key === 'sale' ? ' compact' : ''}" aria-hidden="true">
-    <span class="ha-big">${ic(a, 120, 'rgba(255,255,255,.14)', 1.6)}</span>
-    <span class="ha-main">${ic(a, 26, '#1F4FD8', 2.2)}</span>
-    <span class="ha-s1">${ic(b, 15, '#fff', 2.4)}</span>
-    <span class="ha-s2">${ic(c, 14, '#0F1E3D', 2.4)}</span>
+  const star = (st) => `<svg class="h-star" style="${st}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="#fff"/></svg>`;
+  return `<div class="h-art" aria-hidden="true">
+    <span class="h-blob1"></span><span class="h-blob2"></span>
+    <svg class="h-dots" viewBox="0 0 400 120" preserveAspectRatio="none"><path d="M-10 110 C 90 40, 200 20, 410 70" fill="none" stroke="#2F6FD8" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 16" opacity=".55"/></svg>
+    ${star('left:22%;top:30%;width:16px')}${star('left:14%;top:62%;width:13px;opacity:.7')}${star('right:24%;top:20%;width:12px')}
+    <div class="h-card"><span class="h-pin"></span><div class="h-card-top"><span></span></div>
+      <div class="h-card-body"><span class="h-card-ic">${ic(a, 34, '#1F6FD1', 2)}</span><span class="h-lines"><i></i><i></i><i></i></span></div></div>
+    <span class="h-float h-f1">${ic(b, 30, '#1F6FD1', 2.2)}</span>
+    <span class="h-float h-f2">${ic(c, 22, '#E30613', 2.4)}</span>
+    <svg class="h-heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="#6FB6F2"/></svg>
   </div>`;
+}
+function buildHero(h, key) {
+  const row = h.firstElementChild;
+  const back = row && row.querySelector('.back');
+  let title = (row && row.querySelector('h1') || {}).textContent || '';
+  const subEl = row && row.querySelector('.hero-sub');
+  let sub = subEl ? subEl.textContent : (HERO[key] || [])[3] || '';
+  if (key === 'sale') { title = 'Add Sale'; sub = shopName(S.shop) + ' · sale or stock in'; }
+  const extras = [...h.children].slice(1);
+  h.className = 'hero2';
+  h.innerHTML = heroArtHTML(key) + `<div class="h-shade"></div>
+    ${back ? back.outerHTML.replace('icon-btn back', 'icon-btn h-back') : ''}
+    <div class="h-text"><span class="h-bar"></span><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</div>`;
+  if (extras.length) {
+    const x = document.createElement('div'); x.className = 'hero-extra';
+    extras.forEach((e) => x.appendChild(e)); h.after(x);
+  }
 }
 
 /* ---------- HOME ---------- */
@@ -886,8 +913,9 @@ function render() {
   document.body.dataset.theme = (location.hash.match(/theme-(\d)/) || [])[1] || '5';
   document.querySelector('meta[name=theme-color]').content = S.screen === 'home' || S.screen === 'find' ? '#F1F7FF' : '#F2F7FC';
   const key = S.screen === 'settings' && S.sub ? S.sub : S.screen;
-  const page = S.screen === 'home' ? body : topBar() + body.replace('<header class="dark">', '<header class="dark">' + heroArt(key));
+  const page = S.screen === 'home' ? body : topBar() + body;
   app.innerHTML = page + navHTML() + menuHTML();
+  const hh = app.querySelector('header.dark'); if (hh) buildHero(hh, key);
   document.body.style.overflow = S.menu ? 'hidden' : '';
   if (S.screen === 'home') $('#cards').innerHTML = cardsHTML();
   if (S.screen === 'sale') updateCalc();
