@@ -83,6 +83,8 @@ const totalOf = (i) => (S.view === 'all' ? SHOPS.reduce((a, s) => a + (D.stock[i
 const isLow = (i) => totalOf(i) < D.items[i].per * 2;
 
 const I = {
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/>',
   refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
@@ -152,6 +154,50 @@ function animateIn() {
 
 function go(screen) { S.screen = screen; S.anim = true; render(); window.scrollTo(0, 0); }
 
+/* ---------- TOP BAR + MENU + PAGE HERO ---------- */
+function topBar() {
+  return `<div style="padding:12px 14px 0"><div class="row" style="justify-content:space-between;background:var(--head);border-radius:22px;padding:8px 10px 8px 14px;box-shadow:0 6px 18px var(--shadow);border:1px solid var(--headBd)">
+      <button data-act="home" aria-label="Home" style="border:0;background:transparent;padding:0;display:flex;max-width:56%"><img src="logo-wide.png" alt="Turkey Carpet Centre" style="height:32px;width:auto;max-width:100%;object-fit:contain;display:block"></button>
+      <div class="row" style="gap:8px">
+        <button class="icon-btn" data-act="find" aria-label="Find stock" style="width:40px;height:40px;background:var(--searchBtn);border:1px solid var(--pillBd);color:#15161A">${ic('search', 18, 'currentColor', 2.2)}</button>
+        <button class="icon-btn" data-act="menu" aria-label="Menu" style="width:40px;height:40px;background:var(--sel);color:#fff;box-shadow:0 6px 14px var(--selShadow)">${ic('menu', 20, 'currentColor', 2.4)}</button>
+      </div>
+    </div></div>`;
+}
+const MENU = () => [
+  ['Stock', [['home', 'Current stock', 'All shops, all items', 'layers'], ['find', 'Find stock', 'Search a carpet', 'search'], ['shops', 'Shops', 'Stock in each shop', 'store'], ['items', 'Items', 'Carpets and add item', 'roll']]],
+  ['Sales', [['sale', 'Add sale', 'Sale or stock in', 'plus'], ['today', 'Today sale', 'Your shop only', 'receipt'], ['m:sales', 'All sales', 'Past sales of your shop', 'calc']]],
+  ['Manage', [['m:stock', 'Add stock', 'Add rolls to a shop', 'box'], ['m:shops', 'Add shop', 'New shop and login', 'store'], ['m:login', 'Shop login', S.shop ? 'Logged in: ' + shopName(S.shop) : 'Not logged in', 'user'], ['settings', 'Settings', 'Language and more', 'gear']]]
+];
+function menuHTML() {
+  if (!S.menu) return '';
+  return `<div class="menu-bg" data-act="menuClose"></div>
+  <aside class="menu" role="dialog" aria-label="Menu">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+      <img src="logo-wide.png" alt="Turkey Carpet Centre" style="height:30px;width:auto">
+      <button class="icon-btn" data-act="menuClose" aria-label="Close menu" style="width:40px;height:40px;background:var(--surface2);color:var(--ink)">${ic('close', 20, 'currentColor', 2.4)}</button>
+    </div>
+    ${MENU().map(([g, list]) => `<div class="eyebrow" style="color:var(--muted);margin:14px 4px 6px">${g.toUpperCase()}</div>
+      <div style="background:var(--surface);border:1px solid var(--pillBd);border-radius:18px;padding:2px 12px">${list.map(([act, t, sub, icon]) => `
+        <button data-act="menuGo" data-id="${act}" class="list-item" style="width:100%;border:0;border-bottom:1px solid #EEF3F8;background:transparent;text-align:left;padding:11px 0">
+          <span style="width:38px;height:38px;flex:none;border-radius:12px;background:${act === 'sale' ? 'var(--red)' : 'var(--ok)'};display:flex;align-items:center;justify-content:center">${ic(icon, 18, act === 'sale' ? '#fff' : 'var(--okText)', 2.2)}</span>
+          <span style="flex:1;min-width:0"><b style="display:block;font-size:14.5px">${t}</b><span class="muted" style="display:block;font-size:12px;margin-top:1px">${esc(sub)}</span></span>
+          ${ic('chevR', 16, '#8A93A8', 2.2)}</button>`).join('')}</div>`).join('')}
+  </aside>`;
+}
+/* hero banner art, keyed by page */
+const HERO = { shops: ['store', 'layers', 'roll'], items: ['roll', 'ruler', 'scissors'], sale: ['plus', 'calc', 'receipt'], today: ['receipt', 'down', 'up'],
+  settings: ['gear', 'globe', 'user'], lang: ['globe', 'gear', 'check'], login: ['lock', 'user', 'store'], stock: ['box', 'up', 'roll'], sales: ['calc', 'receipt', 'down'], find: ['search', 'roll', 'layers'] };
+function heroArt(key) {
+  const [a, b, c] = HERO[key] || HERO.settings;
+  return `<div class="hero-art${key === 'today' || key === 'sale' ? ' compact' : ''}" aria-hidden="true">
+    <span class="ha-big">${ic(a, 120, 'rgba(255,255,255,.14)', 1.6)}</span>
+    <span class="ha-main">${ic(a, 26, '#1F4FD8', 2.2)}</span>
+    <span class="ha-s1">${ic(b, 15, '#fff', 2.4)}</span>
+    <span class="ha-s2">${ic(c, 14, '#0F1E3D', 2.4)}</span>
+  </div>`;
+}
+
 /* ---------- HOME ---------- */
 function homeHTML() {
   return `
@@ -160,7 +206,7 @@ function homeHTML() {
       <img src="logo-wide.png" alt="Turkey Carpet Centre" style="height:32px;width:auto;max-width:56%;object-fit:contain;display:block">
       <div class="row" style="gap:8px">
         <button class="icon-btn" data-act="find" aria-label="Find stock" style="width:40px;height:40px;background:var(--searchBtn);border:1px solid var(--pillBd);color:#15161A">${ic('search', 18, 'currentColor', 2.2)}</button>
-        <button data-act="sale" style="height:40px;border:0;border-radius:20px;background:var(--red);color:#fff;padding:0 14px;display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700">${ic('plus', 16, 'currentColor', 2.6)}Sale</button>
+        <button class="icon-btn" data-act="menu" aria-label="Menu" style="width:40px;height:40px;background:var(--sel);color:#fff;box-shadow:0 6px 14px var(--selShadow)">${ic('menu', 20, 'currentColor', 2.4)}</button>
       </div>
     </div>
     <div style="position:relative;height:170px;border-radius:22px;overflow:hidden;box-shadow:0 16px 36px rgba(11,11,12,.18)">
@@ -400,15 +446,19 @@ function findHTML() {
   const q = S.fq.trim().toUpperCase();
   const shopsBtn = [{ id: 'all', short: 'ALL', name: 'All' }].concat(SHOPS.map((s) => ({ id: s.id, short: shortOf(s), name: s.name.split(' ')[0] })));
   return `
-  <div style="padding:16px 16px 28px;display:flex;flex-direction:column;gap:16px">
+  <header class="dark">
+    <div class="row" style="gap:12px">
+      <button class="icon-btn back" data-act="home" aria-label="Back">${ic('back', 20, 'currentColor', 2.2)}</button>
+      <div style="flex:1"><div class="eyebrow">TURKEY CARPET</div><h1 class="h1">Find Stock</h1><div class="hero-sub">Which shop has which carpet</div></div>
+    </div>
+  </header>
+  <div style="padding:14px 16px 28px;display:flex;flex-direction:column;gap:16px">
     <div class="row" style="gap:10px">
-      <button class="icon-btn" data-act="home" aria-label="Back" style="background:#fff;box-shadow:0 4px 12px rgba(142,20,0,.10);flex:none">${ic('back', 20, 'currentColor', 2.2)}</button>
       <label class="row" style="flex:1;gap:8px;background:#fff;border-radius:22px;padding:0 14px;box-shadow:0 4px 12px rgba(142,20,0,.08)">
         ${ic('search', 18, '#55555A')}<span class="sr">Search carpet</span>
         <input id="fq" type="search" placeholder="Search carpet…" value="${esc(S.fq)}" style="flex:1;min-width:0;border:0;outline:none;background:transparent;padding:12px 0;font-size:16px">
       </label>
     </div>
-    <h1 class="num" style="margin:0;font-size:26px">Find Stock</h1>
     <div style="display:grid;grid-auto-flow:column;grid-auto-columns:minmax(64px,1fr);gap:4px;overflow-x:auto">${shopsBtn.map((s) => {
       const on = S.fShop === s.id;
       return `<button data-act="fShop" data-id="${s.id}" style="border:0;background:transparent;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px">
@@ -450,7 +500,6 @@ function saleHTML() {
     <div class="row" style="gap:12px">
       <button class="icon-btn back" data-act="home" aria-label="Back">${ic('back', 20, 'currentColor', 2.2)}</button>
       <div style="flex:1"><div class="eyebrow">NEW ENTRY</div><h1 class="h1">${esc(shopName(S.shop))}</h1></div>
-      ${logoutBtn()}
     </div>
     <div class="seg2" style="margin-top:16px;background:rgba(255,255,255,.1)">
       <button data-act="mode" data-id="out" style="color:#fff;${out ? 'background:var(--red)' : ''}">${ic('down', 16, 'currentColor', 2.4)}Sale</button>
@@ -521,7 +570,6 @@ function todayHTML() {
     <div class="row" style="gap:12px">
       <button class="icon-btn back" data-act="home" aria-label="Back">${ic('back', 20, 'currentColor', 2.2)}</button>
       <div style="flex:1"><div class="eyebrow">${esc(shopName(S.shop))}</div><h1 class="h1">Today Sale</h1></div>
-      ${logoutBtn()}
     </div>
     <div style="margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
       <div style="background:var(--red);border-radius:18px;padding:14px"><div class="row" style="gap:6px;font-size:12px;font-weight:700">${ic('down', 14, 'currentColor', 2.4)}Sold</div>
@@ -556,13 +604,13 @@ function loginHTML() {
   const field = 'display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:14px;padding:0 4px 0 14px;background:var(--bg)';
   const inp = 'flex:1;min-width:0;border:0;outline:none;padding:14px 0;font-size:16px;background:transparent';
   return `
-  <div style="background:var(--ink);color:#fff;padding:18px 20px 90px">
-    <button class="icon-btn back" data-act="home" aria-label="Back">${ic('back', 20, 'currentColor', 2.2)}</button>
-    <div style="margin-top:24px;width:60px;height:60px;border-radius:20px;background:var(--red);display:flex;align-items:center;justify-content:center">${ic('lock', 30, '#fff')}</div>
-    <h1 class="num" style="margin:18px 0 0;font-size:30px">Shop Login</h1>
-    <p style="margin:6px 0 0;font-size:14px;line-height:1.5;color:#C9E6FF">Log in with your shop's username to add or see today's sale. Each shop sees and adds only its own entries.</p>
-  </div>
-  <main style="margin-top:-60px;padding:0 16px 28px">
+  <header class="dark">
+    <div class="row" style="gap:12px">
+      <button class="icon-btn back" data-act="home" aria-label="Back">${ic('back', 20, 'currentColor', 2.2)}</button>
+      <div style="flex:1"><div class="eyebrow">TURKEY CARPET</div><h1 class="h1">Shop Login</h1><div class="hero-sub">Each shop adds and sees only its own sales</div></div>
+    </div>
+  </header>
+  <main style="padding:14px 16px 28px">
     <form id="loginForm" class="card" style="display:flex;flex-direction:column;gap:14px;box-shadow:0 10px 30px rgba(11,11,12,.10)">
       <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700">Username
         <span style="${field}">${ic('home', 18, '#55555A')}<input id="lu" autocomplete="username" autocapitalize="none" placeholder="e.g. turkey" value="${esc(S.lu)}" style="${inp}"></span></label>
@@ -693,6 +741,33 @@ function setSubHTML() {
   return '';
 }
 
+/* ---------- SHOPS ---------- */
+function shopsHTML() {
+  const sel = S.shopsSel || SHOPS[0].id, shop = SHOPS.find((x) => x.id === sel) || SHOPS[0];
+  const tot = (sid) => r2(D.items.reduce((a, _, i) => a + (D.stock[i][sid] || 0), 0));
+  return `
+  <header class="dark">
+    <div class="row" style="gap:12px">
+      <button class="icon-btn back" data-act="home" aria-label="Back">${ic('back', 20, 'currentColor', 2.2)}</button>
+      <div style="flex:1"><div class="eyebrow">TURKEY CARPET</div><h1 class="h1">Shops</h1><div class="hero-sub">${SHOPS.length} shops · stock in each</div></div>
+    </div>
+  </header>
+  <main style="padding:14px;display:flex;flex-direction:column;gap:12px">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${SHOPS.map((x) => { const on = x.id === shop.id;
+      return `<button data-act="shopsSel" data-id="${x.id}" style="text-align:left;border-radius:18px;padding:12px;border:1.5px solid ${on ? 'transparent' : 'var(--pillBd)'};background:${on ? 'var(--sel)' : 'var(--surface)'};color:${on ? '#fff' : 'var(--ink)'};box-shadow:${on ? '0 8px 18px var(--selShadow)' : 'none'}">
+        <span class="row" style="gap:7px;font-size:13px;font-weight:700"><span style="width:10px;height:10px;border-radius:5px;background:${x.dot};box-shadow:0 0 0 2px #fff"></span>${esc(x.name)}</span>
+        <span class="num" style="display:block;font-size:20px;font-weight:700;margin-top:6px">${tot(x.id)} m</span></button>`; }).join('')}</div>
+    <div class="card" style="padding:4px 16px">
+      <div class="row" style="justify-content:space-between;padding:12px 0 6px"><b style="font-size:16px">${esc(shop.name)}</b><span class="muted" style="font-size:12px">rolls + metres</span></div>
+      ${D.items.map((it, i) => { const m = r2(D.stock[i][shop.id] || 0), low = m < it.per * 2;
+        return `<div class="list-item">
+        <span class="num" style="width:36px;height:36px;flex:none;border-radius:11px;background:var(--ok);color:var(--okText);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">${esc(mono(it.name))}</span>
+        <b style="flex:1;font-size:14px">${esc(it.name)}</b>
+        <span style="text-align:right"><b style="display:block;font-size:13px;color:${low ? '#E30613' : 'var(--ink)'}">${rolls(m, it.per)}</b><span class="muted" style="font-size:11px">${m} m</span></span></div>`; }).join('')}
+    </div>
+  </main>`;
+}
+
 /* ---------- ITEMS ---------- */
 function itemsHTML() {
   const tot = (i) => SHOPS.reduce((a, s) => a + (D.stock[i][s.id] || 0), 0);
@@ -700,8 +775,7 @@ function itemsHTML() {
   <header class="dark">
     <div class="row" style="gap:12px">
       <button class="icon-btn back" data-act="home" aria-label="Back">${ic('back', 20, 'currentColor', 2.2)}</button>
-      <div style="flex:1"><div class="eyebrow">TURKEY CARPET</div><h1 class="h1">Items</h1></div>
-      <span class="muted" style="font-size:13px;font-weight:700">${D.items.length} items</span>
+      <div style="flex:1"><div class="eyebrow">TURKEY CARPET</div><h1 class="h1">Items</h1><div class="hero-sub">${D.items.length} carpets · add new below</div></div>
     </div>
   </header>
   <main style="padding:16px;display:flex;flex-direction:column;gap:12px">
@@ -799,7 +873,7 @@ function navHTML() {
   const item = (scr, act, icon, label) => `<button class="${on(scr)}" data-act="${act}"><span class="nav-ic">${ic(icon, 21, 'currentColor', 2)}</span>${label}</button>`;
   return `<nav class="nav">
     ${item('home', 'home', 'home', 'Home')}
-    ${item('today', 'today', 'receipt', 'Today')}
+    ${item('shops', 'shops', 'store', 'Shops')}
     <button class="nav-mid ${on('sale')}" data-act="sale" aria-label="Add sale"><span class="nav-big">${ic('plus', 24, '#fff', 2.6)}</span>Sale</button>
     ${item('items', 'items', 'roll', 'Items')}
     ${item('settings', 'settings', 'gear', 'Settings')}
@@ -807,11 +881,14 @@ function navHTML() {
 }
 function render() {
   const app = $('#app');
-  const body = S.screen === 'settings' ? settingsHTML() : S.screen === 'find' ? findHTML() : S.screen === 'login' ? loginHTML() : S.screen === 'sale' ? saleHTML() : S.screen === 'today' ? todayHTML() : S.screen === 'items' ? itemsHTML() : homeHTML();
-  document.body.className = S.screen === 'home' || S.screen === 'find' ? 'redpage' : '';
+  const body = S.screen === 'settings' ? settingsHTML() : S.screen === 'find' ? findHTML() : S.screen === 'login' ? loginHTML() : S.screen === 'sale' ? saleHTML() : S.screen === 'today' ? todayHTML() : S.screen === 'items' ? itemsHTML() : S.screen === 'shops' ? shopsHTML() : homeHTML();
+  document.body.className = 'redpage';
   document.body.dataset.theme = (location.hash.match(/theme-(\d)/) || [])[1] || '5';
   document.querySelector('meta[name=theme-color]').content = S.screen === 'home' || S.screen === 'find' ? '#F1F7FF' : '#F2F7FC';
-  app.innerHTML = body + navHTML();
+  const key = S.screen === 'settings' && S.sub ? S.sub : S.screen;
+  const page = S.screen === 'home' ? body : topBar() + body.replace('<header class="dark">', '<header class="dark">' + heroArt(key));
+  app.innerHTML = page + navHTML() + menuHTML();
+  document.body.style.overflow = S.menu ? 'hidden' : '';
   if (S.screen === 'home') $('#cards').innerHTML = cardsHTML();
   if (S.screen === 'sale') updateCalc();
   animateIn();
@@ -825,6 +902,17 @@ document.addEventListener('click', (ev) => {
     case 'home': go('home'); break;
     case 'today': if (S.shop) go('today'); else { S.next = 'today'; S.err = ''; go('login'); } break;
     case 'items': go('items'); break;
+    case 'shops': go('shops'); break;
+    case 'shopsSel': S.shopsSel = id; S.anim = true; render(); break;
+    case 'menu': S.menu = true; render(); break;
+    case 'menuClose': S.menu = false; render(); break;
+    case 'menuGo': {
+      S.menu = false;
+      if (id.startsWith('m:')) { S.sub = id.slice(2); go('settings'); }
+      else if (id === 'home') { S.view = 'all'; go('home'); }
+      else { const btn = document.createElement('button'); btn.dataset.act = id === 'settings' ? 'settings' : id; document.body.appendChild(btn); btn.click(); btn.remove(); }
+      break;
+    }
     case 'find': go('find'); break;
     case 'settings': S.sub = null; go('settings'); break;
     case 'sub': S.sub = id; go('settings'); break;
