@@ -52,6 +52,29 @@ if (!D.logins || D.loginsVer !== 2) {
   if (D.logins) Object.keys(D.logins).forEach((u) => { if (!DEFAULT_LOGINS[u] && D.logins[u][1] && D.logins[u][1].length === 64) extra[u] = D.logins[u]; });
   D.logins = Object.assign({}, DEFAULT_LOGINS, extra); D.loginsVer = 2; Store.save(D);
 }
+// ---- carpet mat-roll icons ----
+function _sh(hex,f){const n=parseInt(hex.slice(1),16);let r=(n>>16)&255,g=(n>>8)&255,b=n&255;return 'rgb('+Math.min(255,Math.round(r*f))+','+Math.min(255,Math.round(g*f))+','+Math.min(255,Math.round(b*f))+')'}
+function matRoll(hex,f,sc){sc=sc||1;const W=13,H=Math.max(9,Math.round(30*f)),c=W/2,id='m'+Math.random().toString(36).slice(2,7);
+ const E=1.6;let s='<svg width="'+(W*sc)+'" height="'+((H+E*2)*sc)+'" viewBox="0 -'+E+' '+W+' '+(H+E*2)+'" style="flex:none"><defs><linearGradient id="'+id+'" x1="0" x2="1"><stop offset="0" stop-color="'+_sh(hex,.8)+'"/><stop offset=".5" stop-color="'+_sh(hex,1.12)+'"/><stop offset="1" stop-color="'+_sh(hex,.78)+'"/></linearGradient><linearGradient id="'+id+'c" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset=".18" stop-color="#000" stop-opacity=".12"/><stop offset=".38" stop-color="#fff" stop-opacity=".35"/><stop offset=".55" stop-color="#fff" stop-opacity=".05"/><stop offset=".85" stop-color="#000" stop-opacity=".25"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient><clipPath id="'+id+'k"><path d="M0 0 A'+c+' '+E+' 0 0 0 '+W+' 0 V'+H+' A'+c+' '+E+' 0 0 1 0 '+H+'Z"/></clipPath></defs><g clip-path="url(#'+id+'k)"><rect x="0" y="-2" width="'+W+'" height="'+(H+4)+'" fill="'+'#F1E6CF'+'"/>';
+ s+='<rect x="0" y="0" width="'+W+'" height="'+H+'" rx="1.2" fill="'+_sh(hex,.75)+'"/><rect x=".9" y=".9" width="'+(W-1.8)+'" height="'+(H-1.8)+'" rx=".6" fill="'+'#F1E6CF'+'"/>';
+ if(H>=20){const bt=H-6.2;
+  s+='<path d="M3 '+bt+'V9.2C3 7.2 4.6 6.6 5.2 5.2Q'+c+' 2.6 7.8 5.2C8.4 6.6 10 7.2 10 9.2V'+bt+'Z" fill="url(#'+id+')"/>';
+  s+='<circle cx="2.2" cy="2.6" r=".55" fill="'+hex+'"/><circle cx="10.8" cy="2.6" r=".55" fill="'+hex+'"/><circle cx="2.2" cy="5" r=".45" fill="'+hex+'" opacity=".7"/><circle cx="10.8" cy="5" r=".45" fill="'+hex+'" opacity=".7"/>';
+  s+='<rect x="1.6" y="'+(bt+.6)+'" width="'+(W-3.2)+'" height=".5" fill="'+hex+'" opacity=".6"/>';
+  for(let k=0;k<3;k++){const x=3+k*3.5;s+='<path d="M'+x+' '+(H-3.4)+'l1 -1 l1 1 l-1 1z" fill="'+hex+'"/>';}}
+ else{s+='<rect x="3" y="2" width="7" height="'+Math.max(2,H-5)+'" rx="2.5" fill="url(#'+id+')"/>';}
+ s+='<rect x="0" y="-2" width="'+W+'" height="'+(H+4)+'" fill="url(#'+id+'c)"/></g><ellipse cx="'+c+'" cy="0" rx="'+c+'" ry="'+E+'" fill="'+_sh(hex,.7)+'"/><ellipse cx="'+c+'" cy="0" rx="'+(c-1.2)+'" ry="'+(E*.6)+'" fill="'+_sh(hex,.5)+'"/>';return s+'</svg>'}
+
+function rollRow(cs, per){ // cs: [[hex, metres], ...]
+  const MAX=18, full=cs.map(x=>Math.floor(x[1]/per+1e-9)), tot=full.reduce((a,b)=>a+b,0);
+  let slots=full.slice(), scaled=false;
+  if(tot>MAX){scaled=true;const raw=full.map(n=>n/tot*MAX);slots=raw.map(Math.floor);let left=MAX-slots.reduce((a,b)=>a+b,0);
+    raw.map((v,k)=>[v-Math.floor(v),k]).sort((a,b)=>b[0]-a[0]).forEach(([_,k])=>{if(left>0){slots[k]++;left--;}});
+    cs.forEach((x,k)=>{if(full[k]>0&&slots[k]===0)slots[k]=1;});}
+  let h='';cs.forEach(([hex,m],k)=>{for(let j=0;j<slots[k];j++)h+=matRoll(hex,1);const x=m-full[k]*per;if(!scaled&&x>0.001)h+=matRoll(hex,x/per);});
+  if(scaled)h+='<b style="font-size:18px;color:#3B82F6;align-self:center;margin-left:3px">+</b>';
+  return '<div class="mrolls">'+h+'</div>';
+}
 async function sha256(t) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
   return Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -619,9 +642,8 @@ function cardsHTML() {
   if (!order.length) return `<div class="card muted" style="text-align:center">No carpet matches "${esc(S.q)}".</div>`;
   return order.map((i, k) => {
     const it = D.items[i], total = totalOf(i), { r, x } = split(total, it.per), low = isLow(i);
-    let pills = '';
-    for (let j = 0; j < Math.min(r, 23); j++) pills += `<span class="vroll" style="animation-delay:${j * 25}ms"></span>`;
-    if (x > 0 && r < 23) pills += `<span class="vroll cut" style="height:${Math.max(8, Math.round((x / it.per) * 34))}px;animation-delay:${Math.min(r, 23) * 25}ms"></span>`;
+    const rIds = S.view === 'shop' ? [S.shopSel] : SHOPS.map((s) => s.id);
+    const rollsHTML = colsOf(i).length ? rollRow(colsOf(i).map((c) => [chex(c), cAmt(i, c, rIds)]), it.per) : rollRow([['#3B82F6', total]], it.per);
     const allT = SHOPS.reduce((a, s) => a + (D.stock[i][s.id] || 0), 0) || 1;
     const open = !!S.open[i];
     return `<div class="card fade" style="display:flex;flex-direction:column;gap:10px;animation-delay:${Math.min(k, 8) * 60}ms">
@@ -641,20 +663,20 @@ function cardsHTML() {
           ${x > 0 ? `<div class="row" style="gap:5px;font-size:12px;font-weight:700;color:var(--ink)">${ic('scissors', 14)}+ ${x} mtr cut roll</div>` : ''}
         </div>
       </div>
-      <div class="vrolls">${pills}${r > 23 || (r === 23 && x > 0) ? `<b style="font-size:20px;line-height:1;color:#3B82F6;margin-left:3px;align-self:center">+</b>` : ''}</div>
+      ${rollsHTML}
       ${colsOf(i).length ? (() => { const cs = colsOf(i), ids = S.view === 'shop' ? [S.shopSel] : SHOPS.map((s) => s.id), co = !!S.copen[i], mx = Math.max(1, ...cs.map((c) => cAmt(i, c, ids)));
         return `<button data-act="ctoggle" data-id="${i}" aria-expanded="${co}" style="border:0;border-top:1px solid var(--pillBd);background:transparent;color:var(--ink);padding:10px 0 0;display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700">
           <span style="display:flex">${cs.slice(0, 6).map((c, k) => `<span style="width:14px;height:14px;border-radius:7px;background:${chex(c)};border:2px solid #fff;margin-left:${k ? -4 : 0}px"></span>`).join('')}</span>
           <span style="flex:1;text-align:left">${co ? 'Hide colours' : cs.length + (cs.length === 1 ? ' colour' : ' colours') + ' · see stock'}</span>
           ${ic('chev', 18, '#E30613', 2.4, `style="transform:rotate(${co ? 180 : 0}deg);transition:transform .3s"`)}</button>
         ${co ? `<div style="display:flex;flex-direction:column;gap:8px">${cs.map((c) => { const m = cAmt(i, c, ids), rr = Math.floor(m / it.per + 1e-9), xx = r2(m - rr * it.per), lowc = m < it.per;
-          let pl = ''; for (let k = 0; k < Math.min(rr, 8); k++) pl += `<span style="width:12px;height:7px;border-radius:4px;background:${chex(c)}"></span>`;
-          if (xx > 0 && rr < 8) pl += `<span style="width:12px;height:7px;border-radius:4px;background:${chex(c)}33;overflow:hidden;display:inline-block"><span style="display:block;height:100%;width:${Math.round((xx / it.per) * 100)}%;background:${chex(c)}"></span></span>`;
-          if (rr > 8 || (rr === 8 && xx > 0)) pl += `<b style="font-size:16px;line-height:1;color:${chex(c)}">+</b>`;
+          let pl = ''; for (let k = 0; k < Math.min(rr, 15); k++) pl += matRoll(chex(c), 1, .72);
+          if (xx > 0 && rr < 15) pl += matRoll(chex(c), xx / it.per, .72);
+          if (rr > 15 || (rr === 15 && xx > 0)) pl += `<b style="font-size:16px;line-height:1;color:${chex(c)};align-self:center;margin-left:2px">+</b>`;
           return `<div style="border-radius:16px;padding:11px 12px;background:#fff;display:flex;flex-direction:column;gap:8px;box-shadow:0 2px 6px rgba(31,79,216,.06)">
             <div class="row" style="gap:10px"><span style="width:26px;height:26px;flex:none;border-radius:9px;background:${chex(c)};box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)"></span><b style="flex:1;font-size:15px">${esc(c)}</b>
-              <span class="num" style="font-size:16px;font-weight:700;color:var(--ink)">${m <= 0 ? 'Out of stock' : rr ? rr + (rr === 1 ? ' roll' : ' rolls') + (xx ? ` <span style="font-size:11.5px;font-weight:700">+ ${xx} mtr</span>` : '') : `<span style="font-size:11.5px">${xx} mtr</span>`}</span></div>
-            <div class="row" style="gap:4px;padding-left:36px;justify-content:space-between;align-items:center"><span class="row" style="gap:4px;flex-wrap:wrap">${pl}</span><span class="num" style="font-size:18px;font-weight:700;white-space:nowrap;color:${chex(c)}">${m}<span style="font-size:12px;font-weight:600"> mtr</span></span></div></div>`; }).join('')}</div>` : ''}`; })() : ''}
+              <span class="num" style="font-size:16px;font-weight:400;color:var(--ink)">${m <= 0 ? 'Out of stock' : rr ? rr + (rr === 1 ? ' roll' : ' rolls') + (xx ? ` <span style="font-size:11.5px;font-weight:400">+ ${xx} mtr</span>` : '') : `<span style="font-size:11.5px">${xx} mtr</span>`}</span></div>
+            <div class="row" style="gap:4px;padding-left:36px;justify-content:space-between;align-items:center"><span class="row" style="gap:2px;flex-wrap:nowrap;align-items:flex-end">${pl}</span><span class="num" style="font-size:18px;font-weight:700;white-space:nowrap;color:${chex(c)}">${m}<span style="font-size:12px;font-weight:600"> mtr</span></span></div></div>`; }).join('')}</div>` : ''}`; })() : ''}
 
     </div>`;
   }).join('');
