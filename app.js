@@ -62,7 +62,7 @@ let SHOPS = D.shops;
 const SHORT = { s1: 'TK', s2: 'RM', s3: 'PV', s4: 'VD' };
 const shortOf = (s) => SHORT[s.id] || s.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 const S = {
-  screen: 'home', view: 'all', shopSel: 's1', q: '', sort: 'az', open: {},
+  screen: 'home', view: 'all', shopSel: 's1', q: '', sort: 'az', open: {}, copen: {}, colour: '',
   headStyle: (location.hash.match(/head-(a|b|c)/) || [])[1] || 'a', headBg: (location.hash.match(/bg-(none|blue|red)/) || [])[1] || 'none', fShop: 'all', chartShop: 'all', fItem: 0, fq: '', shop: localStorage.getItem(PFX + 'user') || '', next: 'sale', lu: '', lp: '', showPw: false, err: '', item: 0, mode: 'out', meters: '', anim: true, spin: 0
 };
 
@@ -188,10 +188,20 @@ function applySnap(j) {
   (j.shops || []).forEach(shopIdByName);
   (j.items || []).forEach((x) => itemIdxByName(x.name, x.per));
   D.stock = D.items.map((it) => { const row = {}, src = (j.stock || {})[it.name] || {}; Object.keys(src).forEach((sn) => { row[shopIdByName(sn)] = Number(src[sn]) || 0; }); return row; });
-  if (j.entries) D.entries = j.entries.map((e) => ({ id: e.id, ts: e.ts, shop: shopIdByName(e.shop), item: itemIdxByName(e.item), type: e.type, m: e.m }));
+  if (j.colours) {
+    D.cols = j.colours; D.cst = {};
+    Object.keys(j.cstock || {}).forEach((it) => { D.cst[it] = {}; Object.keys(j.cstock[it]).forEach((c) => { const row = {}; Object.keys(j.cstock[it][c]).forEach((sn) => { if (!ONLY || sn === ONLY) row[shopIdByName(sn)] = Number(j.cstock[it][c][sn]) || 0; }); D.cst[it][c] = row; }); });
+  }
+  if (j.entries) D.entries = j.entries.map((e) => ({ id: e.id, ts: e.ts, shop: shopIdByName(e.shop), item: itemIdxByName(e.item), colour: e.colour || '', type: e.type, m: e.m }));
   D.sample = false; D.cloud = true;
   Store.save(D);
 }
+/* colours */
+const CHEX = { red: '#C8102E', green: '#1F7A4D', blue: '#2D5FA8', brown: '#7A4B2A', cream: '#E8D9A8', beige: '#D9C3A0', maroon: '#7B1E2B', black: '#1B1B1F', grey: '#8A8F98', gray: '#8A8F98', white: '#F4F4F2', gold: '#C9A227', yellow: '#F2C230', orange: '#E8772E', purple: '#6D3FA8', pink: '#E26D9C', navy: '#1B2A5C', teal: '#0E7C7B', silver: '#B8BEC6', violet: '#7A4FD0', 'light blue': '#7FB8E6', 'dark green': '#145A32', 'dark blue': '#16306B', 'sky blue': '#7FC4F0' };
+const chex = (c) => CHEX[String(c).trim().toLowerCase()] || '#9AA3AE';
+const colsOf = (i) => ((D.cols || {})[(D.items[i] || {}).name] || []);
+function cAmt(i, c, ids) { const m = ((D.cst || {})[D.items[i].name] || {})[c] || {}; return r2((ids || SHOPS.map((s) => s.id)).reduce((a, id) => a + (m[id] || 0), 0)); }
+const dot = (c, sz = 12) => `<span style="width:${sz}px;height:${sz}px;flex:none;border-radius:${sz / 2}px;background:${chex(c)};box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px ${chex(c)}55;display:inline-block"></span>`;
 let syncing = false;
 async function sync(loud) {
   if (syncing) return; syncing = true;
@@ -608,6 +618,14 @@ function cardsHTML() {
         </div>
       </div>
       <div class="row" style="flex-wrap:wrap;gap:4px">${pills}${r > 24 ? `<span class="muted" style="font-size:12px;font-weight:700">+${r - 24} rolls</span>` : ''}</div>
+      ${colsOf(i).length ? (() => { const cs = colsOf(i), ids = S.view === 'shop' ? [S.shopSel] : SHOPS.map((s) => s.id), co = !!S.copen[i], mx = Math.max(1, ...cs.map((c) => cAmt(i, c, ids)));
+        return `<button data-act="ctoggle" data-id="${i}" aria-expanded="${co}" style="border:0;border-top:1px solid var(--pillBd);background:transparent;color:var(--ink);padding:10px 0 0;display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700">
+          <span style="display:flex">${cs.slice(0, 6).map((c, k) => `<span style="width:14px;height:14px;border-radius:7px;background:${chex(c)};border:2px solid #fff;margin-left:${k ? -4 : 0}px"></span>`).join('')}</span>
+          <span style="flex:1;text-align:left">${co ? 'Hide colours' : cs.length + (cs.length === 1 ? ' colour' : ' colours') + ' · see stock'}</span>
+          ${ic('chev', 18, '#E30613', 2.4, `style="transform:rotate(${co ? 180 : 0}deg);transition:transform .3s"`)}</button>
+        ${co ? `<div style="display:flex;flex-direction:column;gap:8px">${cs.map((c) => { const m = cAmt(i, c, ids), lowc = m < it.per;
+          return `<div><div class="row" style="gap:10px">${dot(c, 14)}<b style="flex:1;font-size:14px">${esc(c)}</b><span style="font-size:13px;font-weight:700;color:${lowc ? 'var(--red-text)' : 'var(--ink)'}">${rolls(m, it.per)}</span><span class="muted" style="font-size:12px;min-width:48px;text-align:right">${m} m</span></div>
+            <div style="height:5px;border-radius:3px;background:var(--surface2);overflow:hidden;margin:5px 0 0 24px"><div style="height:100%;width:${Math.round((m / mx) * 100)}%;background:${chex(c)};border-radius:3px"></div></div></div>`; }).join('')}</div>` : ''}`; })() : ''}
       ${S.view === 'all' && !ONLY ? `
       <div style="display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--surface2);gap:2px">
         ${SHOPS.map((s) => `<div class="seg" data-w="${(((D.stock[i][s.id] || 0) / allT) * 100).toFixed(1)}%" style="background:${s.dot}"></div>`).join('')}
@@ -710,6 +728,10 @@ function saleHTML() {
         <span class="num" style="width:34px;height:34px;flex:none;border-radius:10px;background:${S.shop && m < x.per * 2 ? 'var(--red)' : 'var(--ink)'};color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">${esc(mono(x.name))}</span>
         <span style="min-width:0"><b style="display:block;font-size:13px">${esc(x.name)}</b><span class="muted" style="display:block;font-size:11px">${S.shop ? m + ' m · ' : ''}${x.per} m/roll</span></span></button>`;
     }).join('')}</div>
+    ${colsOf(S.item).length ? (() => { const cs = colsOf(S.item); if (!cs.includes(S.colour)) S.colour = cs[0]; const per = D.items[S.item].per;
+      return `<div class="row muted" style="gap:6px;font-size:13px;font-weight:700;margin:4px 4px 0">${ic('layers', 15)}Select colour · ${esc(D.items[S.item].name)}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${cs.map((c) => { const on = c === S.colour, m = S.shop ? cAmt(S.item, c, [S.shop]) : 0;
+        return `<button data-act="pickColour" data-id="${esc(c)}" style="display:flex;align-items:center;gap:9px;border-radius:14px;padding:11px 12px;font-size:14px;font-weight:700;border:2px solid ${on ? chex(c) : 'var(--line)'};background:${on ? chex(c) + '1A' : '#fff'};color:var(--ink);text-align:left">${dot(c, 16)}<span style="flex:1">${esc(c)}</span>${S.shop ? `<span class="muted" style="font-size:11px">${Math.floor(m / per)} r${m % per ? ' +' + r2(m % per) : ''}</span>` : ''}</button>`; }).join('')}</div>`; })() : ''}
     <label for="meters" class="row muted" style="gap:6px;font-size:13px;font-weight:700;margin:4px 4px 0">${ic('ruler', 15)}${out ? 'Metres sold' : 'New metres received'}</label>
     <div id="mbox" class="row" style="gap:8px;background:#fff;border-radius:18px;padding:8px;border:2px solid var(--line);transition:border-color .25s">
       <button class="icon-btn" data-act="add" data-id="-1" aria-label="Minus 1 metre" style="width:48px;height:48px;border-radius:14px;background:var(--tint)">${ic('minus', 20, 'currentColor', 2.6)}</button>
@@ -730,19 +752,20 @@ function saleHTML() {
 function calcState() {
   const it = D.items[S.item], out = S.mode === 'out';
   const n = Math.max(0, parseFloat(S.meters) || 0);
-  const now = S.shop ? D.stock[S.item][S.shop] || 0 : 0;
+  const cs = colsOf(S.item), col = cs.length ? (cs.includes(S.colour) ? S.colour : cs[0]) : '';
+  const now = S.shop ? (col ? cAmt(S.item, col, [S.shop]) : D.stock[S.item][S.shop] || 0) : 0;
   const after = out ? r2(now - n) : r2(now + n);
-  return { it, out, n, now, after, over: out && n > now };
+  return { it, out, n, now, after, col, over: out && n > now };
 }
 function updateCalc() {
   const c = calcState(), el = $('#calc'); if (!el) return;
   const w = c.over ? 100 : Math.min(100, Math.max(0, c.now > 0 || c.after > 0 ? (c.after / Math.max(c.now, c.after)) * 100 : 0));
   el.innerHTML = `<div style="background:var(--ink);color:#fff;border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px">
-    <div class="row eyebrow" style="gap:6px;letter-spacing:.14em">${ic('calc', 14)}AUTO CALCULATION · ${esc(c.it.name)}</div>
+    <div class="row eyebrow" style="gap:6px;letter-spacing:.14em">${ic('calc', 14)}AUTO CALCULATION · ${esc(c.it.name)}${c.col ? ' · ' + esc(c.col).toUpperCase() : ''}</div>
     <div class="num" style="font-size:26px;font-weight:700">${c.n} m = <span style="color:var(--blue)">${c.n > 0 ? rolls(c.n, c.it.per) : '0 m'}</span></div>
     ${S.shop ? `
     <div style="display:flex;flex-direction:column;gap:6px">
-      <div class="row" style="justify-content:space-between;font-size:13px;color:#C9E6FF"><span>Now in ${esc(shopName(S.shop))}</span><b style="color:#fff">${rolls(c.now, c.it.per)} (${c.now} m)</b></div>
+      <div class="row" style="justify-content:space-between;font-size:13px;color:#C9E6FF"><span>Now${c.col ? ' (' + esc(c.col) + ')' : ''} in ${esc(shopName(S.shop))}</span><b style="color:#fff">${rolls(c.now, c.it.per)} (${c.now} m)</b></div>
       <div style="height:8px;border-radius:4px;background:rgba(255,255,255,.12)"><div style="height:100%;width:100%;border-radius:4px;background:rgba(159,211,255,.45)"></div></div>
     </div>
     <div style="display:flex;flex-direction:column;gap:6px">
@@ -781,7 +804,7 @@ function todayHTML() {
         const it = D.items[e.item] || { name: '?', per: 25 }, out = e.type === 'out';
         return `<div class="list-item">
           <div style="width:40px;height:40px;border-radius:13px;background:${out ? '#FDE6E7' : 'var(--tint)'};display:flex;align-items:center;justify-content:center">${ic(out ? 'down' : 'up', 18, out ? '#E30613' : '#0B0B0C', 2.4)}</div>
-          <div style="flex:1;min-width:0"><b style="font-size:14px">${esc(it.name)}</b><div class="muted" style="font-size:12px">${fmtTime(e.ts)} · ${out ? 'Sale' : 'Stock in'}</div></div>
+          <div style="flex:1;min-width:0"><b class="row" style="gap:6px;font-size:14px">${esc(it.name)}${e.colour ? dot(e.colour, 10) + `<span style="font-weight:600">${esc(e.colour)}</span>` : ''}</b><div class="muted" style="font-size:12px">${fmtTime(e.ts)} · ${out ? 'Sale' : 'Stock in'}</div></div>
           <div style="text-align:right"><div class="num" style="font-size:16px;font-weight:700;color:${out ? 'var(--red-text)' : 'var(--ink)'}">${out ? '−' : '+'}${e.m} m</div><div class="muted" style="font-size:11px">${rolls(e.m, it.per)}</div></div>
           <button class="icon-btn" data-act="del" data-id="${e.id}" aria-label="${S.armDel === e.id ? 'Tap again to delete' : 'Delete this entry'}" style="background:${S.armDel === e.id ? 'var(--red)' : 'transparent'};color:${S.armDel === e.id ? '#fff' : 'var(--muted)'}">${ic('trash', 18)}</button>
         </div>`;
@@ -909,6 +932,7 @@ function setSubHTML() {
         <div style="${lbl}">Shop<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${SHOPS.map((x) =>
           `<button type="button" class="chip ${shopSel === x.id ? 'on' : ''}" data-act="stShop" data-id="${x.id}"><span style="width:10px;height:10px;border-radius:5px;background:${x.dot};flex:none"></span>${esc(x.name)}</button>`).join('')}</div></div>
         <label style="${lbl}">Carpet<select name="item" id="stItem" style="${field}">${D.items.map((x, i) => `<option value="${i}" ${+S.stItem === i ? 'selected' : ''}>${esc(x.name)} (${x.per} m/roll)</option>`).join('')}</select></label>
+        ${colsOf(+S.stItem || 0).length ? `<label style="${lbl}">Colour<select name="colour" style="${field}">${colsOf(+S.stItem || 0).map((c) => `<option>${esc(c)}</option>`).join('')}</select></label>` : ''}
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
           <label style="${lbl}">Rolls<input name="rolls" type="number" inputmode="numeric" min="0" step="1" placeholder="0" style="${field}"></label>
           <label style="${lbl}">Extra metres<input name="extra" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0" style="${field}"></label>
@@ -916,9 +940,9 @@ function setSubHTML() {
         <button class="btn" type="submit" style="background:var(--red);color:#fff">${ic('up', 18, 'currentColor', 2.6)}Add to stock</button>
       </form>
       <form id="fStockSetAll" class="card" style="display:flex;flex-direction:column;gap:12px">
-        <b style="font-size:16px">Set all carpets to one amount</b>
+        <b style="font-size:16px">Set all ${D.cols ? 'colours' : 'carpets'} to one amount</b>
         <div class="muted" style="font-size:13px">${S.shop ? 'For ' + esc(shopName(S.shop)) + ' (the shop you are logged in as). Every carpet in this shop becomes this many metres.' : 'Log in as a shop first.'}</div>
-        <label style="${lbl}">Metres for each carpet<input name="m" type="number" inputmode="decimal" min="0" step="0.5" value="200" style="${field}"></label>
+        <label style="${lbl}">Metres for each ${D.cols ? 'colour of each carpet' : 'carpet'}<input name="m" type="number" inputmode="decimal" min="0" step="0.5" value="${D.cols ? 50 : 200}" style="${field}"></label>
         <button class="btn" type="submit" style="background:var(--ink);color:#fff">${ic('check', 18, 'currentColor', 2.6)}Set all in ${S.shop ? esc(shopName(S.shop)) : 'my shop'}</button>
       </form></main>`;
   }
@@ -1149,8 +1173,10 @@ document.addEventListener('click', (ev) => {
     case 'pickShopView': { S.shopSel = id; S.anim = true; const y = window.scrollY; render(); window.scrollTo(0, y); const c = document.querySelector('[data-act=pickShopView][data-id="' + id + '"]'); if (c) c.parentElement.scrollLeft = c.offsetLeft - 40; break; }
     case 'sort': S.sort = id; S.anim = true; render(); break;
     case 'toggle': S.open[id] = !S.open[id]; $('#cards').innerHTML = cardsHTML(); animateIn(); break;
+    case 'ctoggle': S.copen[id] = !S.copen[id]; $('#cards').innerHTML = cardsHTML(); animateIn(); break;
+    case 'pickColour': S.colour = id; render(); break;
     case 'mode': S.mode = id; render(); break;
-    case 'pickItem': S.item = +id; render(); break;
+    case 'pickItem': S.item = +id; S.colour = ''; render(); break;
     case 'add': {
       const d = id === 'roll' ? D.items[S.item].per : parseFloat(id);
       S.meters = String(Math.max(0, r2((parseFloat(S.meters) || 0) + d)));
@@ -1164,9 +1190,9 @@ document.addEventListener('click', (ev) => {
       if (c.over) break;
       if (b.disabled) break;
       b.disabled = true; b.style.opacity = '.6'; toast('Saving…');
-      Cloud.post({ action: 'entry', item: c.it.name, m: c.n, type: S.mode }).then((j) => {
+      Cloud.post({ action: 'entry', item: c.it.name, colour: c.col, m: c.n, type: S.mode }).then((j) => {
         applySnap(j);
-        toast('Saved. ' + c.it.name + ' in ' + shopName(S.shop) + ' is now ' + rolls(D.stock[S.item][S.shop] || 0, c.it.per));
+        toast('Saved. ' + c.it.name + (c.col ? ' ' + c.col : '') + ' in ' + shopName(S.shop) + ' is now ' + rolls(c.col ? cAmt(S.item, c.col, [S.shop]) : D.stock[S.item][S.shop] || 0, c.it.per));
         S.meters = ''; render();
       }).catch((e) => { b.disabled = false; b.style.opacity = ''; toast(/fetch|network|json/i.test(e.message) ? 'No internet. Not saved. Try again.' : e.message); if (/log in|password/i.test(e.message)) { logoutNow(); S.next = 'sale'; go('login'); } });
       break;
@@ -1197,7 +1223,7 @@ document.addEventListener('input', (ev) => {
 });
 document.addEventListener('change', (ev) => {
   if (ev.target.id === 'xfile' && ev.target.files[0]) importExcel(ev.target.files[0]);
-  if (ev.target.id === 'stItem') S.stItem = ev.target.value;
+  if (ev.target.id === 'stItem') { S.stItem = ev.target.value; render(); }
 });
 
 document.addEventListener('submit', (ev) => {
@@ -1229,7 +1255,8 @@ document.addEventListener('submit', (ev) => {
       if (!S.shop || !Cloud.auth()) { toast('Log in first to add stock'); S.next = 'settings'; go('login'); return; }
       if (shop !== S.shop) { toast('You are logged in as ' + shopName(S.shop) + '. Log in as ' + shopName(shop) + ' to add its stock.'); return; }
       toast('Saving…');
-      Cloud.post({ action: 'entry', item: it.name, m, type: 'in' }).then((j) => {
+      const colour = f.get('colour') || '';
+      Cloud.post({ action: 'entry', item: it.name, colour, m, type: 'in' }).then((j) => {
         applySnap(j); toast('Added ' + rolls(m, it.per) + ' of ' + it.name + ' to ' + shopName(shop) + '. Now ' + rolls(D.stock[i][shop] || 0, it.per)); render();
       }).catch((e) => toast(/fetch|network|json/i.test(e.message) ? 'No internet. Not saved.' : e.message));
     }
@@ -1244,14 +1271,16 @@ document.addEventListener('submit', (ev) => {
     (async () => {
       let done = 0;
       try {
-        for (let i = 0; i < D.items.length; i++) {
-          const now = r2(D.stock[i][S.shop] || 0), diff = r2(target - now);
-          btn.textContent = 'Saving ' + (i + 1) + ' / ' + D.items.length + '…';
+        const jobs = [];
+        D.items.forEach((it, i) => { const cs = colsOf(i); if (cs.length) cs.forEach((c) => jobs.push([i, c])); else jobs.push([i, '']); });
+        for (let k = 0; k < jobs.length; k++) {
+          const [i, c] = jobs[k], now = r2(c ? cAmt(i, c, [S.shop]) : D.stock[i][S.shop] || 0), diff = r2(target - now);
+          btn.textContent = 'Saving ' + (k + 1) + ' / ' + jobs.length + '…';
           if (!diff) continue;
-          const j = await Cloud.post({ action: 'entry', item: D.items[i].name, m: Math.abs(diff), type: diff > 0 ? 'in' : 'out' });
+          const j = await Cloud.post({ action: 'entry', item: D.items[i].name, colour: c, m: Math.abs(diff), type: diff > 0 ? 'in' : 'out' });
           applySnap(j); done++;
         }
-        toast('Done. Every carpet in ' + shopName(S.shop) + ' is now ' + target + ' m'); render();
+        toast('Done. Every ' + (D.cols ? 'colour of every carpet' : 'carpet') + ' in ' + shopName(S.shop) + ' is now ' + target + ' m'); render();
       } catch (e) { toast((/fetch|network|json/i.test(e.message) ? 'No internet. ' : e.message + '. ') + done + ' saved, try again for the rest.'); btn.disabled = false; btn.textContent = 'Try again'; }
     })();
     return;
