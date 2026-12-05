@@ -330,6 +330,19 @@ const ILL = {
     <g><rect x="40" y="118" width="14" height="32" rx="2" fill="#D8A62A"/><ellipse cx="47" cy="118" rx="7" ry="2.5" fill="#F1D27A"/><rect x="40" y="142" width="14" height="6" fill="#7A3B5C" opacity=".7"/></g>
     <g><rect x="56" y="114" width="16" height="36" rx="2" fill="#B3192A"/><ellipse cx="64" cy="114" rx="8" ry="2.8" fill="#F3EEE6"/><path d="M56 140h16v8H56z" fill="#F3EEE6" opacity=".55"/><path d="M56 144l4-3 4 3 4-3 4 3" stroke="#B3192A" stroke-width="1.2" fill="none"/></g>
     <rect x="86" y="147" width="18" height="3" rx="1" fill="#E3262E"/></svg>`,
+  shops2: () => { const st = (x, w, roof, aw, body) => `<g>
+      <rect x="${x}" y="58" width="${w}" height="80" rx="4" fill="#fff" stroke="${roof}" stroke-width="2"/><rect x="${x}" y="128" width="${w}" height="10" rx="2" fill="${body}"/>
+      <rect x="${x - 3}" y="52" width="${w + 6}" height="10" rx="3" fill="${roof}"/>
+      ${Array.from({ length: Math.round(w / 9) }, (_, k) => `<path d="M${x + k * (w / Math.round(w / 9))} 62h${w / Math.round(w / 9)}v9a${w / Math.round(w / 9) / 2} ${w / Math.round(w / 9) / 2} 0 0 1 -${w / Math.round(w / 9)} 0z" fill="${k % 2 ? '#fff' : aw}"/>`).join('')}
+      <rect x="${x + 6}" y="82" width="${w * 0.42}" height="38" rx="2" fill="#2A323D"/>
+      ${['#B3263A', '#2D5FA8', '#1F7A4D'].map((c, k) => `<rect x="${x + 9 + k * (w * 0.42 - 6) / 3}" y="${92 - (k % 2) * 4}" width="${(w * 0.42 - 9) / 3}" height="${28 + (k % 2) * 4}" rx="1.5" fill="${c}"/>`).join('')}
+      <rect x="${x + w * 0.58}" y="86" width="${w * 0.32}" height="52" rx="2" fill="${roof}" opacity=".85"/><rect x="${x + w * 0.62}" y="91" width="${w * 0.24}" height="18" rx="1.5" fill="#BFE0FF"/><circle cx="${x + w * 0.65}" cy="116" r="1.8" fill="#fff"/></g>`;
+    const pin = (cx, cy, c) => `<g><path d="M${cx} ${cy + 22}c-9-11-13-17-13-23a13 13 0 0 1 26 0c0 6-4 12-13 23z" fill="${c}"/><circle cx="${cx}" cy="${cy - 1}" r="5" fill="#fff"/></g>`;
+    return `<svg viewBox="0 0 230 160">
+    <ellipse cx="115" cy="146" rx="108" ry="11" fill="#C9D8EE"/>
+    <path d="M18 146 Q 70 132 115 142 T 214 140" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>
+    ${st(14, 56, '#1F4FD8', '#3B82F6', '#9DB8E8')}${st(87, 58, '#C8102E', '#E30613', '#F2B8B8')}${st(162, 54, '#0E9F8E', '#2FBF9F', '#A8DCD3')}
+    ${pin(42, 26, '#E30613')}${pin(116, 18, '#1F4FD8')}${pin(189, 26, '#F5A623')}</svg>`; },
   items: () => `<svg viewBox="0 0 230 160">
     <ellipse cx="115" cy="150" rx="95" ry="7" fill="#E7C9B5" opacity=".6"/>
     ${roll(28, 128, 70, 16, '#E30613', '#FF9DA1', '#FFD7D9')}${roll(108, 128, 70, 16, '#1F4FD8', '#9FC0FF', '#9FD3FF')}
@@ -401,10 +414,10 @@ const ILL = {
 ILL.sub = ILL.sales;
 /* key: [illustration, bg, blob colour, accent, float1 icon, float1 colour, float2 icon, float2 colour, subtitle] */
 const HERO = {
-  shops: ['shops', '#EAF3FF', '#BFDBF3', '#1F4FD8', 'store', '#1F4FD8', 'roll', '#E30613', 'Stock in each shop'],
+  shops: ['shops2', '#EAF3FF', '#BFDBF3', '#1F4FD8', 'store', '#1F4FD8', 'roll', '#E30613', 'Stock in each shop'],
   items: ['items', '#FFF3EA', '#FFD9C2', '#F29A2E', 'ruler', '#F29A2E', 'scissors', '#E30613', 'All carpets and metres per roll'],
   sale: ['sale', '#FFEFF0', '#FFC9CC', '#E30613', 'calc', '#E30613', 'receipt', '#1F4FD8', 'Add a sale or stock in'],
-  today: ['today', '#E6F7F4', '#B5E6DE', '#0E9F8E', 'down', '#E30613', 'up', '#0E9F8E', "Your shop's entries today"],
+  today: ['shops', '#EAF3FF', '#BFDBF3', '#1F4FD8', 'down', '#E30613', 'up', '#0E9F8E', "Your shop's entries today"],
   settings: ['settings', '#F1ECFF', '#D9CCFF', '#6D4FE0', 'globe', '#6D4FE0', 'user', '#F5A623', 'Language, logins, items and shops'],
   lang: ['lang', '#F1ECFF', '#D9CCFF', '#7C5CF0', 'globe', '#7C5CF0', 'check', '#2FBF71', 'Choose app language'],
   login: ['login', '#EAF0FF', '#C7D6FF', '#1F4FD8', 'user', '#1F4FD8', 'store', '#E30613', 'Each shop sees only its own sales'],
@@ -437,7 +450,7 @@ function buildHero(h, key) {
   const hb = (HERO[key] || HERO.settings)[1];
   h.style.background = `radial-gradient(90% 80% at 50% 30%,#fff 0%,${hb} 55%,${hb} 100%)`;
   h.innerHTML = heroArtHTML(key) + `<div class="h-shade"></div>
-    ${back ? back.outerHTML.replace('icon-btn back', 'icon-btn h-back') : ''}
+    ${back ? `<button class="icon-btn h-back" data-act="${back.getAttribute('data-act')}"${back.getAttribute('data-id') ? ` data-id="${back.getAttribute('data-id')}"` : ''} aria-label="Close">${ic('close', 18, '#1F4FD8', 2.8)}</button>` : ''}
     <div class="h-text"><span class="h-bar"></span><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</div>`;
   if (extras.length) {
     const x = document.createElement('div'); x.className = 'hero-extra';
@@ -928,11 +941,18 @@ function setSubHTML() {
         <b style="font-size:16px">New carpet item</b>
         <label style="${lbl}">Item name<input name="name" required autocapitalize="characters" placeholder="e.g. TABRIZ" style="${field}"></label>
         <label style="${lbl}">Metres per roll<input name="per" type="number" inputmode="decimal" min="1" step="0.5" required placeholder="25" style="${field}"></label>
+        <div id="colFields" style="display:flex;flex-direction:column;gap:12px">
+          <label style="${lbl}">Colour 1<input name="col" autocapitalize="words" placeholder="e.g. Red" style="${field}"></label>
+        </div>
+        <button type="button" data-act="addColField" style="align-self:flex-start;border:1.5px dashed #9DB8E8;background:#F4F8FF;color:#1F4FD8;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px">${ic('plus', 16, 'currentColor', 2.6)}Add colour</button>
         <button class="btn" type="submit" style="background:var(--red);color:#fff">${ic('plus', 18, 'currentColor', 2.6)}Add item</button>
       </form>
-      <div class="card" style="padding:4px 16px">${D.items.map((x, i) => `<div class="list-item">
-        <span class="num" style="width:36px;height:36px;border-radius:11px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">${esc(mono(x.name))}</span>
-        <b style="flex:1;font-size:14px">${esc(x.name)}</b><span class="muted" style="font-size:13px">${x.per} mtr/roll</span></div>`).join('')}</div>
+      <div class="card" style="padding:4px 16px">${D.items.map((x, i) => { const cs = colsOf(i), op = !!(S.iOpen || {})[i];
+        return `<div style="border-bottom:1px solid #EEF3F8"><button ${cs.length ? `data-act="iOpen" data-id="${i}"` : ''} class="list-item" style="width:100%;border:0;background:transparent;text-align:left;color:var(--ink);border-bottom:0">
+        <span class="num" style="width:36px;height:36px;flex:none;border-radius:11px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">${esc(mono(x.name))}</span>
+        <span style="flex:1;min-width:0"><b style="display:block;font-size:14px">${esc(x.name)}</b>${cs.length ? `<span class="row" style="gap:6px;margin-top:3px;font-size:12px;font-weight:600"><span style="display:flex">${cs.slice(0, 6).map((c, k) => `<span style="width:12px;height:12px;border-radius:6px;background:${chex(c)};border:2px solid #fff;margin-left:${k ? -4 : 0}px"></span>`).join('')}</span><span class="muted">${cs.length} ${cs.length === 1 ? 'colour' : 'colours'}</span></span>` : `<span class="muted" style="font-size:12px">No colours</span>`}</span>
+        <span class="muted" style="font-size:13px">${x.per} mtr/roll</span>${cs.length ? ic('chev', 18, '#E30613', 2.4, `style="flex:none;transform:rotate(${op ? 180 : 0}deg);transition:transform .3s"`) : ''}</button>
+        ${op ? `<div style="display:flex;flex-wrap:wrap;gap:8px;padding:0 0 14px 48px">${cs.map((c) => `<span class="row" style="gap:6px;background:var(--surface2,#F2F6FC);border-radius:999px;padding:6px 11px 6px 7px;font-size:13px;font-weight:700"><span style="width:14px;height:14px;border-radius:7px;background:${chex(c)}"></span>${esc(c)}</span>`).join('')}</div>` : ''}</div>`; }).join('')}</div>
     </main>`;
   }
   if (sb === 'shops') {
@@ -1206,6 +1226,8 @@ document.addEventListener('click', (ev) => {
     case 'sort': S.sort = id; S.anim = true; render(); break;
     case 'toggle': S.open[id] = !S.open[id]; $('#cards').innerHTML = cardsHTML(); animateIn(); break;
     case 'tTab': S.tTab = id; render(); break;
+    case 'iOpen': S.iOpen = S.iOpen || {}; S.iOpen[id] = !S.iOpen[id]; render(); break;
+    case 'addColField': { const w = $('#colFields'); if (!w) break; const n = w.children.length + 1, l = w.firstElementChild.cloneNode(true); l.firstChild.textContent = 'Colour ' + n; const inp = l.querySelector('input'); inp.value = ''; w.appendChild(l); inp.focus(); break; }
     case 'tOpen': S.tOpen = S.tOpen || {}; S.tOpen[id] = !S.tOpen[id]; render(); break;
     case 'chToggle': S.chopen = S.chopen || {}; S.chopen[id] = !S.chopen[id]; $('#cards').innerHTML = cardsHTML(); animateIn(); break;
     case 'ctoggle': S.copen[id] = !S.copen[id]; $('#cards').innerHTML = cardsHTML(); animateIn(); break;
@@ -1284,7 +1306,10 @@ document.addEventListener('submit', (ev) => {
       const name = String(f.get('name')).trim().toUpperCase(), per = parseFloat(f.get('per'));
       if (!name || !(per > 0)) return;
       if (D.items.some((x) => x.name === name)) { toast(name + ' already exists'); return; }
-      D.items.push({ name, per }); D.stock.push({}); Store.save(D); toast(name + ' added. Also add its rows in the Google Sheet (Stock tab).'); render();
+      const cols = [...new Set(f.getAll('col').map((c) => capW(String(c).trim())).filter(Boolean))];
+      D.items.push({ name, per }); D.stock.push({});
+      if (cols.length) { D.cols = D.cols || {}; D.cst = D.cst || {}; D.cols[name] = cols; D.cst[name] = {}; cols.forEach((c) => { D.cst[name][c] = {}; }); }
+      Store.save(D); toast(name + (cols.length ? ' with ' + cols.length + (cols.length === 1 ? ' colour' : ' colours') : '') + ' added. Also add its rows in the Google Sheet (Stock tab).'); render();
     }
     if (id === 'fShopAdd') {
       const name = String(f.get('name')).trim().toUpperCase(), user = String(f.get('user')).trim().toLowerCase(), pass = String(f.get('pass'));
