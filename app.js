@@ -719,47 +719,41 @@ function findHTML() {
 }
 
 /* ---------- SALE ---------- */
+function pageHead(kind) {
+  const out = kind === 'out', today = D.entries.filter((e) => isToday(e.ts) && e.shop === S.shop && e.type === (out ? 'out' : 'in')).reduce((a, e) => a + e.m, 0);
+  const d = new Date().toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+  return `<div class="phead ${out ? 'ph-red' : 'ph-blue'}">
+    <span class="ph-ic">${ic(out ? 'down' : 'up', 24, '#fff', 2.6)}</span>
+    <div style="flex:1;min-width:0"><div class="ph-eye">${esc(shopName(S.shop))} · ${d}</div><h1>${out ? 'Add Sale' : 'Stock In'}</h1></div>
+    <div class="ph-stat"><span>Today</span><b class="num">${today ? (out ? '−' : '+') : ''}${r2(today)}<small> mtr</small></b></div>
+  </div>`;
+}
 function saleHTML() {
-  const out = S.mode === 'out';
-  return `
-  <header class="dark">
-    <div class="row" style="gap:12px">
-      <button class="icon-btn back" data-act="home" aria-label="Back">${ic('back', 20, 'currentColor', 2.2)}</button>
-      <div style="flex:1"><div class="eyebrow">NEW ENTRY</div><h1 class="h1">${esc(shopName(S.shop))}</h1></div>
-    </div>
-    <div class="seg2" style="margin-top:16px;background:rgba(255,255,255,.1)">
-      <button data-act="mode" data-id="out" style="color:#fff;${out ? 'background:var(--red)' : ''}">${ic('down', 16, 'currentColor', 2.4)}Sale</button>
-      <button data-act="mode" data-id="in" style="${!out ? 'background:var(--blue);color:var(--ink)' : 'color:#fff'}">${ic('up', 16, 'currentColor', 2.4)}Stock In</button>
-    </div>
-  </header>
-  <main style="padding:16px 16px 28px;display:flex;flex-direction:column;gap:14px">
-    <div class="row muted" style="gap:6px;font-size:13px;font-weight:700;margin:0 4px">${ic('roll', 15)}Select carpet</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${D.items.map((x, i) => {
-      const m = S.shop ? D.stock[i][S.shop] || 0 : 0, on = i === S.item;
-      return `<button data-act="pickItem" data-id="${i}" style="border:2px solid ${on ? 'var(--ink)' : 'var(--line)'};border-radius:14px;background:${on ? 'var(--tint)' : '#fff'};padding:10px;display:flex;align-items:center;gap:10px;text-align:left">
-        <span class="num" style="width:34px;height:34px;flex:none;border-radius:10px;background:${S.shop && m < x.per * 2 ? 'var(--red)' : 'var(--ink)'};color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">${esc(mono(x.name))}</span>
-        <span style="min-width:0"><b style="display:block;font-size:13px">${esc(x.name)}</b><span class="muted" style="display:block;font-size:11px">${S.shop ? m + ' mtr · ' : ''}${x.per} mtr/roll</span></span></button>`;
-    }).join('')}</div>
-    ${colsOf(S.item).length ? (() => { const cs = colsOf(S.item); if (!cs.includes(S.colour)) S.colour = cs[0]; const per = D.items[S.item].per;
-      return `<div class="row muted" style="gap:6px;font-size:13px;font-weight:700;margin:4px 4px 0">${ic('layers', 15)}Select colour · ${esc(D.items[S.item].name)}</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${cs.map((c) => { const on = c === S.colour, m = S.shop ? cAmt(S.item, c, [S.shop]) : 0;
-        return `<button data-act="pickColour" data-id="${esc(c)}" style="display:flex;align-items:center;gap:9px;border-radius:14px;padding:11px 12px;font-size:14px;font-weight:700;border:2px solid ${on ? chex(c) : 'var(--line)'};background:${on ? chex(c) + '1A' : '#fff'};color:var(--ink);text-align:left">${dot(c, 16)}<span style="flex:1">${esc(c)}</span>${S.shop ? `<span class="muted" style="font-size:11px">${Math.floor(m / per)} r${m % per ? ' +' + r2(m % per) : ''}</span>` : ''}</button>`; }).join('')}</div>`; })() : ''}
-    <label for="meters" class="row muted" style="gap:6px;font-size:13px;font-weight:700;margin:4px 4px 0">${ic('ruler', 15)}${out ? 'Metres sold' : 'New metres received'}</label>
-    <div id="mbox" class="row" style="gap:8px;background:#fff;border-radius:18px;padding:8px;border:2px solid var(--line);transition:border-color .25s">
-      <button class="icon-btn" data-act="add" data-id="-1" aria-label="Minus 1 metre" style="width:48px;height:48px;border-radius:14px;background:var(--tint)">${ic('minus', 20, 'currentColor', 2.6)}</button>
-      <input id="meters" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0" value="${esc(S.meters)}" style="flex:1;min-width:0;border:0;outline:none;text-align:center;font-family:'Space Grotesk',sans-serif;font-size:34px;font-weight:700;background:transparent">
-      <button class="icon-btn" data-act="add" data-id="1" aria-label="Plus 1 metre" style="width:48px;height:48px;border-radius:14px;background:var(--tint)">${ic('plus', 20, 'currentColor', 2.6)}</button>
-    </div>
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
-      <button class="chip" style="justify-content:center" data-act="add" data-id="roll">+1 roll</button>
-      <button class="chip" style="justify-content:center" data-act="add" data-id="5">+5 m</button>
-      <button class="chip" style="justify-content:center" data-act="add" data-id="10">+10 m</button>
-      <button class="chip" style="justify-content:center" data-act="clear">Clear</button>
-    </div>
+  const out = S.mode === 'out', it = D.items[S.item] || D.items[0], cs = colsOf(S.item);
+  if (cs.length && !cs.includes(S.colour)) S.colour = cs[0];
+  const tot = S.shop ? (D.stock[S.item][S.shop] || 0) : 0, cm = cs.length ? cAmt(S.item, S.colour, [S.shop]) : tot;
+  return `${pageHead(out ? 'out' : 'in')}
+  <main style="padding:14px 14px 28px;display:flex;flex-direction:column;gap:10px">
+    <div class="flbl">CARPET</div>
+    <button class="fsel" data-act="sheet" data-id="carpet"><span class="num fmono">${esc(mono(it.name))}</span><b style="flex:1;font-size:18px;text-align:left">${esc(it.name)}</b><span class="muted" style="font-size:12px">${it.per} mtr/roll</span>${ic('chev', 22, '#1F4FD8', 2.4)}</button>
+    ${cs.length ? `<div class="flbl">COLOUR</div>
+    <button class="fsel" data-act="sheet" data-id="colour">${dot(S.colour, 26)}<b style="flex:1;font-size:18px;text-align:left">${esc(S.colour)}</b><span class="muted" style="font-size:13px">${cm} mtr</span>${ic('chev', 22, '#1F4FD8', 2.4)}</button>` : ''}
+    <label for="meters" class="flbl">${out ? 'METRES SOLD' : 'METRES RECEIVED'}</label>
+    <div id="mbox" class="mbox"><input id="meters" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0" value="${esc(S.meters)}" autocomplete="off"><span>mtr</span></div>
     <div id="calc"></div>
-    <button id="saveBtn" class="btn" data-act="save" style="background:var(--red);color:#fff;padding:18px;font-size:17px;transition:opacity .25s">${ic('save', 20, 'currentColor', 2.4)}${out ? 'Save Sale' : 'Save Stock In'}</button>
-    <button class="btn" data-act="today" style="background:transparent;border:1.5px solid var(--ink);font-size:15px;padding:15px">${ic('receipt')}View Today Sale</button>
-  </main>`;
+    <button id="saveBtn" class="btn" data-act="save" style="background:${out ? 'var(--red)' : '#1F4FD8'};color:#fff;padding:18px;font-size:18px;transition:opacity .25s">${ic('check', 22, 'currentColor', 2.8)}${out ? 'Save Sale' : 'Save Stock In'}</button>
+  </main>${sheetHTML()}`;
+}
+function sheetHTML() {
+  if (!S.sheet) return '';
+  const isC = S.sheet === 'carpet';
+  const rows = isC ? D.items.map((x, i) => { const m = S.shop ? D.stock[i][S.shop] || 0 : 0, on = i === S.item;
+      return `<button data-act="pickSheet" data-id="${i}" class="srow${on ? ' on' : ''}"><span class="num fmono">${esc(mono(x.name))}</span><b style="flex:1;font-size:16px;text-align:left">${esc(x.name)}</b><span style="text-align:right"><b style="display:block;font-size:13px">${rolls(m, x.per)}</b><span class="muted" style="font-size:11.5px">${m} mtr</span></span></button>`; })
+    : colsOf(S.item).map((c) => { const m = cAmt(S.item, c, [S.shop]), per = D.items[S.item].per, on = c === S.colour;
+      return `<button data-act="pickSheet" data-id="${esc(c)}" class="srow${on ? ' on' : ''}">${dot(c, 30)}<b style="flex:1;font-size:16px;text-align:left">${esc(c)}</b><span style="text-align:right"><b style="display:block;font-size:13px">${rolls(m, per)}</b><span class="num" style="font-size:12.5px;font-weight:700;color:${chex(c)}">${m} mtr</span></span></button>`; });
+  return `<div class="menu-bg" data-act="sheetClose"></div><div class="sheet"><div class="sgrab"></div>
+    <div class="row" style="justify-content:space-between;margin-bottom:6px"><b style="font-size:17px">${isC ? 'Choose carpet' : 'Choose colour · ' + esc(D.items[S.item].name)}</b><button class="icon-btn" data-act="sheetClose" aria-label="Close" style="width:36px;height:36px;background:var(--surface2)">${ic('close', 18, 'currentColor', 2.4)}</button></div>
+    <div class="slist">${rows.join('')}</div></div>`;
 }
 function calcState() {
   const it = D.items[S.item], out = S.mode === 'out';
@@ -771,59 +765,41 @@ function calcState() {
 }
 function updateCalc() {
   const c = calcState(), el = $('#calc'); if (!el) return;
-  const w = c.over ? 100 : Math.min(100, Math.max(0, c.now > 0 || c.after > 0 ? (c.after / Math.max(c.now, c.after)) * 100 : 0));
-  el.innerHTML = `<div style="background:var(--ink);color:#fff;border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px">
-    <div class="row eyebrow" style="gap:6px;letter-spacing:.14em">${ic('calc', 14)}AUTO CALCULATION · ${esc(c.it.name)}${c.col ? ' · ' + esc(c.col).toUpperCase() : ''}</div>
-    <div class="num" style="font-size:26px;font-weight:700">${c.n} m = <span style="color:var(--blue)">${c.n > 0 ? rolls(c.n, c.it.per) : '0 m'}</span></div>
-    ${S.shop ? `
-    <div style="display:flex;flex-direction:column;gap:6px">
-      <div class="row" style="justify-content:space-between;font-size:13px;color:#C9E6FF"><span>Now${c.col ? ' (' + esc(c.col) + ')' : ''} in ${esc(shopName(S.shop))}</span><b style="color:#fff">${rolls(c.now, c.it.per)} (${c.now} mtr)</b></div>
-      <div style="height:8px;border-radius:4px;background:rgba(255,255,255,.12)"><div style="height:100%;width:100%;border-radius:4px;background:rgba(159,211,255,.45)"></div></div>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:6px">
-      <div class="row" style="justify-content:space-between;font-size:14px"><span style="color:#C9E6FF">${c.out ? 'Left after sale' : 'New total'}</span><b>${c.over ? '—' : rolls(c.after, c.it.per) + ' (' + c.after + ' mtr)'}</b></div>
-      <div style="height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden"><div style="height:100%;width:${w.toFixed(1)}%;background:${c.over ? 'var(--red)' : c.out ? '#fff' : 'var(--blue)'};transition:width .5s ease"></div></div>
-    </div>` : `<div style="font-size:13px;color:#C9E6FF">Choose your shop above.</div>`}
-    ${c.over ? `<div class="row" style="gap:8px;background:var(--red);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:700">${ic('alert', 16, 'currentColor', 2.4)}More than the stock in ${esc(shopName(S.shop))}.</div>` : ''}
-  </div>`;
+  el.innerHTML = c.over ? `<div class="cline bad">${ic('alert', 16, 'currentColor', 2.4)}More than the stock (${c.now} mtr)</div>`
+    : c.n > 0 ? `<div class="cline ok"><b>= ${rolls(c.n, c.it.per)}</b><span>${c.out ? r2(c.after) + ' mtr left' : 'new total ' + r2(c.after) + ' mtr'}</span></div>`
+    : `<div class="cline"><span>In shop now</span><b>${rolls(c.now, c.it.per)} · ${c.now} mtr</b></div>`;
   const ok = S.shop && c.n > 0 && !c.over;
   $('#saveBtn').style.opacity = ok ? 1 : 0.45;
-  $('#mbox').style.borderColor = c.over ? 'var(--red)' : c.n > 0 ? 'var(--ink)' : 'var(--line)';
+  $('#mbox').classList.toggle('bad', c.over);
 }
 
 /* ---------- TODAY ---------- */
 function todayHTML() {
   const list = D.entries.filter((e) => isToday(e.ts) && (!S.shop || e.shop === S.shop)).sort((a, b) => b.ts - a.ts);
-  const sold = list.filter((e) => e.type === 'out').reduce((a, e) => a + e.m, 0);
-  const inn = list.filter((e) => e.type === 'in').reduce((a, e) => a + e.m, 0);
-  return `
-  <header class="dark">
-    <div class="row" style="gap:12px">
-      <button class="icon-btn back" data-act="home" aria-label="Back">${ic('back', 20, 'currentColor', 2.2)}</button>
-      <div style="flex:1"><div class="eyebrow">${esc(shopName(S.shop))}</div><h1 class="h1">Today Sale</h1></div>
+  const sold = r2(list.filter((e) => e.type === 'out').reduce((a, e) => a + e.m, 0));
+  const inn = r2(list.filter((e) => e.type === 'in').reduce((a, e) => a + e.m, 0));
+  const groups = []; list.forEach((e) => { let g = groups.find((x) => x.item === e.item); if (!g) groups.push(g = { item: e.item, es: [] }); g.es.push(e); });
+  const segC = ['#FF6B74', '#9FD3FF', '#FFFFFF', '#79BFFF', '#FFC94D'];
+  const d = new Date().toLocaleDateString([], { day: 'numeric', month: 'short' });
+  return `<div class="phead ph-navy" style="flex-direction:column;align-items:stretch;gap:12px">
+    <div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px">
+      <div><div class="ph-eye">${esc(shopName(S.shop))} · ${d}</div><h1>Today</h1></div>
+      <div style="text-align:right"><div class="num" style="font-size:30px;font-weight:700;line-height:1">${sold ? '−' : ''}${sold}<small style="font-size:13px"> mtr</small></div><div style="font-size:12px;color:#CFE2FF;font-weight:600;margin-top:4px">sold · +${inn} mtr in · ${list.length} entries</div></div>
     </div>
-    <div style="margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
-      <div style="background:var(--red);border-radius:18px;padding:14px"><div class="row" style="gap:6px;font-size:12px;font-weight:700">${ic('down', 14, 'currentColor', 2.4)}Sold</div>
-        <div class="num" style="font-size:32px;font-weight:700;margin-top:4px"><span data-count="${sold}">${sold}</span><span style="font-size:15px"> mtr</span></div></div>
-      <div style="background:var(--blue);color:var(--ink);border-radius:18px;padding:14px"><div class="row" style="gap:6px;font-size:12px;font-weight:700">${ic('up', 14, 'currentColor', 2.4)}Stock in</div>
-        <div class="num" style="font-size:32px;font-weight:700;margin-top:4px"><span data-count="${inn}">${inn}</span><span style="font-size:15px"> mtr</span></div></div>
-    </div>
-    <div class="row" style="gap:6px;font-size:13px;color:#C9E6FF;margin-top:12px">${new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })} · ${list.length} entries</div>
-  </header>
-  <main style="padding:16px;display:flex;flex-direction:column;gap:12px">
-    <div class="card" style="padding:4px 14px">
-      ${list.length ? list.map((e) => {
-        const it = D.items[e.item] || { name: '?', per: 25 }, out = e.type === 'out';
-        return `<div class="list-item">
-          <div style="width:40px;height:40px;border-radius:13px;background:${out ? '#FDE6E7' : 'var(--tint)'};display:flex;align-items:center;justify-content:center">${ic(out ? 'down' : 'up', 18, out ? '#E30613' : '#0B0B0C', 2.4)}</div>
-          <div style="flex:1;min-width:0"><b class="row" style="gap:6px;font-size:14px">${esc(it.name)}${e.colour ? dot(e.colour, 10) + `<span style="font-weight:600">${esc(e.colour)}</span>` : ''}</b><div class="muted" style="font-size:12px">${fmtTime(e.ts)} · ${out ? 'Sale' : 'Stock in'}</div></div>
-          <div style="text-align:right"><div class="num" style="font-size:16px;font-weight:700;color:${out ? 'var(--red-text)' : 'var(--ink)'}">${out ? '−' : '+'}${e.m} mtr</div><div class="muted" style="font-size:11px">${rolls(e.m, it.per)}</div></div>
-          <button class="icon-btn" data-act="del" data-id="${e.id}" aria-label="${S.armDel === e.id ? 'Tap again to delete' : 'Delete this entry'}" style="background:${S.armDel === e.id ? 'var(--red)' : 'transparent'};color:${S.armDel === e.id ? '#fff' : 'var(--muted)'}">${ic('trash', 18)}</button>
-        </div>`;
-      }).join('') : `<div class="muted" style="padding:22px;text-align:center;font-size:14px">${S.shop ? 'No entries yet today.' : 'Choose a shop to see its entries.'}</div>`}
-    </div>
-    <button class="btn" data-act="sale" style="background:var(--red);color:#fff">${ic('plus', 18, 'currentColor', 2.6)}Add new entry</button>
-    <div class="row" style="gap:10px;background:var(--tint);border-radius:14px;padding:12px 14px;font-size:13px">${ic('lock')}Private to ${esc(shopName(S.shop))}. Other shops can't see this list. Tap the bin twice to delete a wrong entry; stock is put back.</div>
+    ${sold ? `<div style="display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px">${groups.map((g, k) => { const m = g.es.filter((e) => e.type === 'out').reduce((a, e) => a + e.m, 0); return m ? `<div style="flex:${m};background:${segC[k % segC.length]}"></div>` : ''; }).join('')}</div>` : ''}
+  </div>
+  <main style="padding:14px;display:flex;flex-direction:column;gap:12px">
+    ${groups.length ? `<div class="flbl">BY CARPET</div>` + groups.map((g) => {
+      const it = D.items[g.item] || { name: '?', per: 25 }, so = r2(g.es.filter((e) => e.type === 'out').reduce((a, e) => a + e.m, 0)), ii = r2(g.es.filter((e) => e.type === 'in').reduce((a, e) => a + e.m, 0));
+      return `<div class="tgrp">
+        <div class="row" style="justify-content:space-between;gap:10px"><div class="row" style="gap:10px"><span class="num fmono" style="background:var(--m${(g.item % 5) + 1},#2F7BFF)">${esc(mono(it.name))}</span><div><b style="font-size:15.5px">${esc(it.name)}</b><div class="muted" style="font-size:12px">${g.es.length} ${g.es.length === 1 ? 'entry' : 'entries'}</div></div></div>
+          <div style="text-align:right">${so ? `<div class="num" style="font-size:18px;font-weight:700;color:var(--red-text)">−${so} mtr</div>` : ''}${ii ? `<div class="num" style="font-size:15px;font-weight:700;color:#1F4FD8">+${ii} mtr</div>` : ''}</div></div>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">${g.es.map((e) => { const out = e.type === 'out', arm = S.armDel === e.id;
+          return `<div class="row" style="gap:10px;background:#fff;border-radius:12px;padding:8px 8px 8px 11px">${e.colour ? dot(e.colour, 12) : ic(out ? 'down' : 'up', 14, out ? '#E30613' : '#1F4FD8', 2.6)}<b style="font-size:13.5px;flex:1">${esc(e.colour || (out ? 'Sale' : 'Stock in'))}</b><span class="muted" style="font-size:11.5px">${fmtTime(e.ts)}</span><b class="num" style="font-size:14px;color:${out ? 'var(--red-text)' : '#1F4FD8'};min-width:64px;text-align:right">${out ? '−' : '+'}${e.m} mtr</b>
+            <button class="icon-btn" data-act="del" data-id="${e.id}" aria-label="${arm ? 'Tap again to delete' : 'Delete'}" style="width:32px;height:32px;background:${arm ? 'var(--red)' : 'transparent'};color:${arm ? '#fff' : 'var(--muted)'}">${ic('trash', 15)}</button></div>`; }).join('')}</div>
+      </div>`; }).join('') : `<div class="card muted" style="text-align:center;padding:26px;font-size:14px">${S.shop ? 'No entries yet today.' : 'Log in to see your shop.'}</div>`}
+    <button class="btn" data-act="sale" style="background:var(--red);color:#fff">${ic('plus', 18, 'currentColor', 2.6)}Add sale</button>
+    <div class="row muted" style="gap:8px;font-size:12.5px;padding:0 4px">${ic('lock', 14)}Only ${esc(shopName(S.shop))} sees this. Tap the bin twice to delete; stock is put back.</div>
   </main>`;
 }
 
@@ -1118,9 +1094,9 @@ function navHTML() {
   const item = (scr, act, icon, label) => `<button class="${on(scr)}" data-act="${act}"><span class="nav-ic">${ic(icon, 21, 'currentColor', 2)}</span>${label}</button>`;
   return `<nav class="nav">
     ${item('home', 'home', 'home', 'Home')}
-    ${ONLY ? item('today', 'today', 'receipt', 'Today') : item('shops', 'shops', 'store', 'Shops')}
-    <button class="nav-mid ${on('sale')}" data-act="sale" aria-label="Add sale"><span class="nav-big">${ic('plus', 24, '#fff', 2.6)}</span>Sale</button>
-    ${item('items', 'items', 'roll', 'Items')}
+    ${item('today', 'today', 'receipt', 'Today')}
+    <button class="nav-mid ${S.screen === 'sale' && S.mode === 'out' ? 'on' : ''}" data-act="sale" aria-label="Add sale"><span class="nav-big">${ic('plus', 24, '#fff', 2.6)}</span>Sale</button>
+    <button class="${S.screen === 'sale' && S.mode === 'in' ? 'on' : ''}" data-act="stockin"><span class="nav-ic">${ic('up', 21, 'currentColor', 2)}</span>Stock In</button>
     ${item('settings', 'settings', 'gear', 'Settings')}
   </nav>`;
 }
@@ -1172,7 +1148,11 @@ document.addEventListener('click', (ev) => {
     case 'noop': toast('Malayalam is coming soon'); break;
     case 'fShop': S.fShop = id; S.anim = true; render(); break;
     case 'fItem': S.fItem = +id; S.anim = true; render(); break;
-    case 'sale': if (S.shop) go('sale'); else { S.next = 'sale'; S.err = ''; go('login'); } break;
+    case 'sale': S.mode = 'out'; S.meters = ''; S.sheet = null; if (S.shop) go('sale'); else { S.next = 'sale'; S.err = ''; go('login'); } break;
+    case 'stockin': S.mode = 'in'; S.meters = ''; S.sheet = null; if (S.shop) go('sale'); else { S.next = 'sale'; S.err = ''; go('login'); } break;
+    case 'sheet': S.sheet = id; render(); break;
+    case 'sheetClose': S.sheet = null; render(); break;
+    case 'pickSheet': if (S.sheet === 'carpet') { S.item = +id; S.colour = ''; S.sheet = colsOf(S.item).length ? 'colour' : null; } else { S.colour = id; S.sheet = null; } render(); if (!S.sheet) { const f = $('#meters'); if (f) f.focus(); } break;
     case 'logout': logoutNow(); toast('Logged out'); if (S.screen === 'settings') render(); else go('home'); break;
     case 'togglePw': S.showPw = !S.showPw; render(); break;
     case 'refresh': S.spin += 360; S.anim = true; render(); sync(true); break;
