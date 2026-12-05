@@ -186,25 +186,120 @@ function menuHTML() {
   </aside>`;
 }
 /* ---------- PAGE HERO (ZEST-style illustrated banner) ---------- */
-const HERO = {
-  shops: ['store', 'layers', 'roll', 'Stock in each shop'], items: ['roll', 'ruler', 'scissors', 'All carpets and metres per roll'],
-  sale: ['plus', 'calc', 'receipt', 'Add a sale or stock in'], today: ['receipt', 'down', 'up', "Your shop's entries today"],
-  settings: ['gear', 'globe', 'user', 'Language, logins, items and shops'], lang: ['globe', 'gear', 'check', 'Choose app language'],
-  login: ['lock', 'user', 'store', 'Each shop sees only its own sales'], stock: ['box', 'up', 'roll', 'Add new rolls to a shop'],
-  sales: ['calc', 'receipt', 'down', 'All past sales of your shop'], find: ['search', 'roll', 'layers', 'Which shop has which carpet']
+/* Each page gets its own illustration, colours and floating icons */
+const roll = (x, cy, len, r, body, end, stripe) => `<g>
+  <ellipse cx="${x}" cy="${cy}" rx="${r * .42}" ry="${r}" fill="${body}"/>
+  <rect x="${x}" y="${cy - r}" width="${len}" height="${2 * r}" fill="${body}"/>
+  <rect x="${x}" y="${cy - r * .45}" width="${len}" height="${r * .22}" fill="${stripe}" opacity=".85"/>
+  <rect x="${x}" y="${cy + r * .25}" width="${len}" height="${r * .14}" fill="${stripe}" opacity=".6"/>
+  <ellipse cx="${x + len}" cy="${cy}" rx="${r * .42}" ry="${r}" fill="${end}"/>
+  <ellipse cx="${x + len}" cy="${cy}" rx="${r * .28}" ry="${r * .66}" fill="none" stroke="${body}" stroke-width="2" opacity=".55"/>
+  <ellipse cx="${x + len}" cy="${cy}" rx="${r * .13}" ry="${r * .3}" fill="${body}" opacity=".7"/></g>`;
+const ILL = {
+  shops: () => `<svg viewBox="0 0 230 160">
+    <rect x="40" y="58" width="150" height="92" rx="6" fill="#fff"/>
+    <path d="M30 40h170l-8 26H38z" fill="#1F4FD8"/>
+    ${[0, 1, 2, 3, 4, 5, 6, 7].map((k) => `<path d="M${38 + k * 19.25} 66 a9.6 9.6 0 0 0 19.25 0z" fill="${k % 2 ? '#fff' : '#E30613'}"/>`).join('')}
+    <path d="M30 40h170" stroke="#12306F" stroke-width="3"/>
+    <rect x="70" y="24" width="90" height="20" rx="6" fill="#0F1E3D"/><text x="115" y="38" text-anchor="middle" font-family="Space Grotesk,Arial" font-weight="700" font-size="11" fill="#fff" letter-spacing="1">TURKEY</text>
+    <rect x="52" y="86" width="64" height="44" rx="4" fill="#DCEBFA"/>
+    ${roll(58, 98, 46, 7, '#E30613', '#FF8A8F', '#fff')}${roll(58, 117, 46, 7, '#1F4FD8', '#8FB4F7', '#9FD3FF')}
+    <rect x="132" y="86" width="40" height="64" rx="4" fill="#12306F"/><circle cx="164" cy="120" r="2.5" fill="#F5C04A"/>
+    <rect x="30" y="148" width="170" height="6" rx="3" fill="#B9CDE6"/></svg>`,
+  items: () => `<svg viewBox="0 0 230 160">
+    <ellipse cx="115" cy="150" rx="95" ry="7" fill="#E7C9B5" opacity=".6"/>
+    ${roll(28, 128, 70, 16, '#E30613', '#FF9DA1', '#FFD7D9')}${roll(108, 128, 70, 16, '#1F4FD8', '#9FC0FF', '#9FD3FF')}
+    ${roll(58, 96, 70, 16, '#0F1E3D', '#5A6B8C', '#F5C04A')}${roll(138, 96, 50, 16, '#00A3C4', '#8EE3F2', '#fff')}
+    ${roll(88, 64, 70, 16, '#F29A2E', '#FFD199', '#fff')}
+    <g transform="translate(20 40) rotate(-8)"><rect width="56" height="16" rx="4" fill="#F5C04A"/>${[0, 1, 2, 3, 4, 5, 6].map((k) => `<rect x="${5 + k * 7.5}" y="0" width="1.6" height="${k % 2 ? 5 : 8}" fill="#7A4B00"/>`).join('')}</g></svg>`,
+  sale: () => `<svg viewBox="0 0 230 160">
+    <path d="M70 14h90v128l-9-7-9 7-9-7-9 7-9-7-9 7-9-7-9 7-9-7z" fill="#fff"/>
+    <rect x="84" y="28" width="62" height="9" rx="4.5" fill="#E30613"/>
+    <rect x="84" y="48" width="44" height="6" rx="3" fill="#C9D7E8"/><rect x="134" y="48" width="12" height="6" rx="3" fill="#C9D7E8"/>
+    <rect x="84" y="62" width="36" height="6" rx="3" fill="#C9D7E8"/><rect x="134" y="62" width="12" height="6" rx="3" fill="#C9D7E8"/>
+    <rect x="84" y="76" width="40" height="6" rx="3" fill="#C9D7E8"/><rect x="134" y="76" width="12" height="6" rx="3" fill="#C9D7E8"/>
+    <path d="M84 96h62" stroke="#0F1E3D" stroke-width="2" stroke-dasharray="4 4"/>
+    <rect x="84" y="106" width="30" height="9" rx="4.5" fill="#0F1E3D"/><rect x="124" y="104" width="22" height="13" rx="4" fill="#1F4FD8"/>
+    <circle cx="168" cy="118" r="22" fill="#F5C04A"/><circle cx="168" cy="118" r="16" fill="none" stroke="#fff" stroke-width="2.5"/>
+    <text x="168" y="125" text-anchor="middle" font-family="Arial" font-weight="700" font-size="20" fill="#7A4B00">₹</text>
+    <g transform="translate(26 112) rotate(-18)">${roll(0, 0, 48, 10, '#E30613', '#FF9DA1', '#fff')}</g></svg>`,
+  today: () => { const d = new Date(); return `<svg viewBox="0 0 230 160">
+    <rect x="50" y="22" width="130" height="122" rx="16" fill="#fff"/>
+    <path d="M50 38a16 16 0 0 1 16-16h98a16 16 0 0 1 16 16v14H50z" fill="#0E9F8E"/>
+    <rect x="78" y="12" width="8" height="22" rx="4" fill="#0B5E55"/><rect x="144" y="12" width="8" height="22" rx="4" fill="#0B5E55"/>
+    <text x="115" y="48" text-anchor="middle" font-family="Arial" font-weight="700" font-size="11" fill="#fff" letter-spacing="2">${d.toLocaleDateString('en', { month: 'short' }).toUpperCase()}</text>
+    <text x="92" y="100" text-anchor="middle" font-family="Space Grotesk,Arial" font-weight="700" font-size="42" fill="#0F1E3D">${d.getDate()}</text>
+    <rect x="128" y="104" width="10" height="26" rx="3" fill="#E30613"/><rect x="142" y="90" width="10" height="40" rx="3" fill="#0E9F8E"/><rect x="156" y="80" width="10" height="50" rx="3" fill="#1F4FD8"/>
+    <path d="M68 118h40M68 130h28" stroke="#C9D7E8" stroke-width="6" stroke-linecap="round"/></svg>`; },
+  settings: () => `<svg viewBox="0 0 230 160">
+    <g transform="translate(92 82)"><g style="transform-origin:0 0;animation:spin 14s linear infinite">${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<rect x="-9" y="-58" width="18" height="22" rx="5" fill="#6D4FE0" transform="rotate(${a})"/>`).join('')}
+      <circle r="44" fill="#6D4FE0"/><circle r="20" fill="#EFE9FF"/></g></g>
+    <g transform="translate(164 46)"><g style="transform-origin:0 0;animation:spin 9s linear infinite reverse">${[0, 60, 120, 180, 240, 300].map((a) => `<rect x="-5" y="-30" width="10" height="12" rx="3" fill="#F5A623" transform="rotate(${a})"/>`).join('')}
+      <circle r="22" fill="#F5A623"/><circle r="9" fill="#FFF4E0"/></g></g>
+    <rect x="134" y="96" width="78" height="54" rx="14" fill="#fff"/>
+    <rect x="144" y="108" width="34" height="14" rx="7" fill="#2FBF71"/><circle cx="171" cy="115" r="5" fill="#fff"/>
+    <rect x="144" y="128" width="34" height="14" rx="7" fill="#C9D7E8"/><circle cx="151" cy="135" r="5" fill="#fff"/>
+    <rect x="184" y="111" width="20" height="7" rx="3.5" fill="#C9D7E8"/><rect x="184" y="131" width="16" height="7" rx="3.5" fill="#C9D7E8"/></svg>`,
+  login: () => `<svg viewBox="0 0 230 160">
+    <rect x="70" y="10" width="90" height="146" rx="18" fill="#0F1E3D"/><rect x="76" y="20" width="78" height="128" rx="12" fill="#EEF5FF"/>
+    <rect x="102" y="14" width="26" height="4" rx="2" fill="#5A6B8C"/>
+    <path d="M100 66v-12a15 15 0 0 1 30 0v12" fill="none" stroke="#1F4FD8" stroke-width="7" stroke-linecap="round"/>
+    <rect x="92" y="62" width="46" height="38" rx="9" fill="#1F4FD8"/><circle cx="115" cy="78" r="5" fill="#fff"/><rect x="113" y="80" width="4" height="10" rx="2" fill="#fff"/>
+    <rect x="86" y="112" width="58" height="14" rx="7" fill="#fff"/>${[0, 1, 2, 3, 4].map((k) => `<circle cx="${96 + k * 9.5}" cy="119" r="2.6" fill="#0F1E3D"/>`).join('')}
+    <rect x="86" y="132" width="58" height="10" rx="5" fill="#E30613"/></svg>`,
+  stock: () => `<svg viewBox="0 0 230 160">
+    ${roll(70, 52, 60, 13, '#E30613', '#FF9DA1', '#fff')}${roll(96, 40, 56, 13, '#1F4FD8', '#9FC0FF', '#9FD3FF')}${roll(80, 66, 64, 12, '#0F1E3D', '#5A6B8C', '#F5C04A')}
+    <path d="M52 74h126v70a6 6 0 0 1-6 6H58a6 6 0 0 1-6-6z" fill="#D9A066"/>
+    <path d="M52 74l-18 22h126l18-22z" fill="#E8B57E"/><path d="M178 74l18 22h-36z" fill="#C98B4E"/>
+    <rect x="78" y="108" width="56" height="10" rx="3" fill="#C98B4E" opacity=".6"/>
+    <path d="M108 120h-6v-8l-12 12 12 12v-8h6" fill="#fff" opacity=".0"/>
+    <circle cx="188" cy="124" r="20" fill="#2FBF71"/><path d="M188 134v-20M180 122l8-8 8 8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  sales: () => `<svg viewBox="0 0 230 160">
+    <rect x="58" y="16" width="114" height="138" rx="14" fill="#fff"/>
+    <rect x="92" y="8" width="46" height="18" rx="7" fill="#0E7490"/>
+    <rect x="74" y="40" width="50" height="8" rx="4" fill="#0F1E3D"/>
+    ${[[78, 30], [96, 48], [114, 36], [132, 62], [150, 50]].map(([x, h]) => `<rect x="${x}" y="${132 - h}" width="12" height="${h}" rx="3" fill="${h > 55 ? '#E30613' : '#00A3C4'}"/>`).join('')}
+    <path d="M78 96l20-14 18 8 18-22 20 10" fill="none" stroke="#0F1E3D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M74 138h84" stroke="#C9D7E8" stroke-width="3"/></svg>`,
+  find: () => `<svg viewBox="0 0 230 160">
+    ${roll(30, 108, 120, 22, '#1F4FD8', '#9FC0FF', '#9FD3FF')}${roll(54, 68, 90, 16, '#E30613', '#FF9DA1', '#fff')}
+    <circle cx="150" cy="62" r="36" fill="rgba(255,255,255,.55)" stroke="#0F1E3D" stroke-width="10"/>
+    <circle cx="150" cy="62" r="36" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="20 200" transform="rotate(200 150 62)"/>
+    <path d="M176 90l26 28" stroke="#0F1E3D" stroke-width="14" stroke-linecap="round"/><path d="M176 90l10 11" stroke="#5A6B8C" stroke-width="14" stroke-linecap="round"/></svg>`,
+  lang: () => `<svg viewBox="0 0 230 160">
+    <circle cx="105" cy="86" r="54" fill="#7C5CF0"/>
+    <path d="M51 86h108M105 32c-18 16-18 92 0 108M105 32c18 16 18 92 0 108M60 60h90M60 112h90" fill="none" stroke="#D9CCFF" stroke-width="3"/>
+    <path d="M140 18h60a10 10 0 0 1 10 10v26a10 10 0 0 1-10 10h-40l-14 12v-12h-6a10 10 0 0 1-10-10V28a10 10 0 0 1 10-10z" fill="#fff"/>
+    <text x="170" y="47" text-anchor="middle" font-family="Arial" font-weight="700" font-size="17" fill="#1F4FD8">EN</text>
+    <path d="M30 110h44a10 10 0 0 1 10 10v20a10 10 0 0 1-10 10H50l-12 10v-10h-8a10 10 0 0 1-10-10v-20a10 10 0 0 1 10-10z" fill="#F5C04A"/>
+    <text x="52" y="138" text-anchor="middle" font-family="Noto Sans Malayalam,Arial" font-weight="700" font-size="17" fill="#0F1E3D">മ</text></svg>`
 };
+ILL.sub = ILL.sales;
+/* key: [illustration, bg, blob colour, accent, float1 icon, float1 colour, float2 icon, float2 colour, subtitle] */
+const HERO = {
+  shops: ['shops', '#EAF3FF', '#BFDBF3', '#1F4FD8', 'store', '#1F4FD8', 'roll', '#E30613', 'Stock in each shop'],
+  items: ['items', '#FFF3EA', '#FFD9C2', '#F29A2E', 'ruler', '#F29A2E', 'scissors', '#E30613', 'All carpets and metres per roll'],
+  sale: ['sale', '#FFEFF0', '#FFC9CC', '#E30613', 'calc', '#E30613', 'receipt', '#1F4FD8', 'Add a sale or stock in'],
+  today: ['today', '#E6F7F4', '#B5E6DE', '#0E9F8E', 'down', '#E30613', 'up', '#0E9F8E', "Your shop's entries today"],
+  settings: ['settings', '#F1ECFF', '#D9CCFF', '#6D4FE0', 'globe', '#6D4FE0', 'user', '#F5A623', 'Language, logins, items and shops'],
+  lang: ['lang', '#F1ECFF', '#D9CCFF', '#7C5CF0', 'globe', '#7C5CF0', 'check', '#2FBF71', 'Choose app language'],
+  login: ['login', '#EAF0FF', '#C7D6FF', '#1F4FD8', 'user', '#1F4FD8', 'store', '#E30613', 'Each shop sees only its own sales'],
+  stock: ['stock', '#FFF6E6', '#FFE0A8', '#D9A066', 'box', '#C98B4E', 'up', '#2FBF71', 'Add new rolls to a shop'],
+  sales: ['sales', '#E6F6FA', '#B3E3EE', '#0E7490', 'calc', '#0E7490', 'receipt', '#E30613', 'All past sales of your shop'],
+  find: ['find', '#EAF6FF', '#BFE3FA', '#00A3C4', 'search', '#00A3C4', 'layers', '#1F4FD8', 'Which shop has which carpet'],
+  items2: null
+};
+HERO.shops2 = HERO.shops;
 function heroArtHTML(key) {
-  const [a, b, c] = HERO[key] || HERO.settings;
+  const [ill, , blob, , i1, c1, i2, c2] = HERO[key] || HERO.settings;
   const star = (st) => `<svg class="h-star" style="${st}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="#fff"/></svg>`;
   return `<div class="h-art" aria-hidden="true">
-    <span class="h-blob1"></span><span class="h-blob2"></span>
-    <svg class="h-dots" viewBox="0 0 400 120" preserveAspectRatio="none"><path d="M-10 110 C 90 40, 200 20, 410 70" fill="none" stroke="#2F6FD8" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 16" opacity=".55"/></svg>
-    ${star('left:22%;top:30%;width:16px')}${star('left:14%;top:62%;width:13px;opacity:.7')}${star('right:24%;top:20%;width:12px')}
-    <div class="h-card"><span class="h-pin"></span><div class="h-card-top"><span></span></div>
-      <div class="h-card-body"><span class="h-card-ic">${ic(a, 34, '#1F6FD1', 2)}</span><span class="h-lines"><i></i><i></i><i></i></span></div></div>
-    <span class="h-float h-f1">${ic(b, 30, '#1F6FD1', 2.2)}</span>
-    <span class="h-float h-f2">${ic(c, 22, '#E30613', 2.4)}</span>
-    <svg class="h-heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="#6FB6F2"/></svg>
+    <span class="h-blob1" style="background:${blob}"></span><span class="h-blob2"></span>
+    <svg class="h-dots" viewBox="0 0 400 120" preserveAspectRatio="none"><path d="M-10 110 C 90 40, 200 20, 410 70" fill="none" stroke="${c1}" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 16" opacity=".45"/></svg>
+    ${star('left:22%;top:30%;width:16px')}${star('left:12%;top:64%;width:13px;opacity:.7')}${star('right:26%;top:22%;width:12px')}
+    <div class="h-ill">${ILL[ill]()}</div>
+    <span class="h-float h-f1">${ic(i1, 28, c1, 2.2)}</span>
+    <span class="h-float h-f2">${ic(i2, 22, c2, 2.4)}</span>
   </div>`;
 }
 function buildHero(h, key) {
@@ -212,10 +307,12 @@ function buildHero(h, key) {
   const back = row && row.querySelector('.back');
   let title = (row && row.querySelector('h1') || {}).textContent || '';
   const subEl = row && row.querySelector('.hero-sub');
-  let sub = subEl ? subEl.textContent : (HERO[key] || [])[3] || '';
+  let sub = subEl ? subEl.textContent : (HERO[key] || [])[8] || '';
   if (key === 'sale') { title = 'Add Sale'; sub = shopName(S.shop) + ' · sale or stock in'; }
   const extras = [...h.children].slice(1);
   h.className = 'hero2';
+  const hb = (HERO[key] || HERO.settings)[1];
+  h.style.background = `radial-gradient(90% 80% at 50% 30%,#fff 0%,${hb} 55%,${hb} 100%)`;
   h.innerHTML = heroArtHTML(key) + `<div class="h-shade"></div>
     ${back ? back.outerHTML.replace('icon-btn back', 'icon-btn h-back') : ''}
     <div class="h-text"><span class="h-bar"></span><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</div>`;
