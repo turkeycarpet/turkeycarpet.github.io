@@ -201,9 +201,8 @@ const ILL = {
     <rect x="20" y="10" width="190" height="56" rx="3" fill="#9AA3AE"/>
     <rect x="14" y="6" width="202" height="8" rx="2" fill="#7D8792"/>
     ${[32, 92, 152].map((x) => `<rect x="${x}" y="20" width="46" height="34" rx="2" fill="#2C3440"/><rect x="${x + 3}" y="23" width="19" height="28" fill="#5EB3F2"/><rect x="${x + 24}" y="23" width="19" height="28" fill="#4AA3E8"/>`).join('')}
-    <rect x="12" y="64" width="206" height="30" rx="3" fill="#8A939E"/>
+    <rect x="12" y="64" width="206" height="30" rx="3" fill="#B4BCC5"/>
     <rect x="12" y="91" width="206" height="4" fill="#6E7781"/>
-    <rect x="50" y="66" width="130" height="25" rx="5" fill="#fff"/>
     <image href="logo-wide.png" x="55" y="67.5" width="120" height="22" preserveAspectRatio="xMidYMid meet"/>
     <rect x="16" y="95" width="198" height="55" fill="#6B737D"/>
     <rect x="20" y="99" width="54" height="40" fill="#3A4350"/>${['#E05A47', '#3E7BD1', '#2F9E5C', '#F0C93B'].map((c, k) => `<rect x="${24 + k * 12}" y="${118 - (k % 2) * 4}" width="10" height="${20 + (k % 2) * 4}" rx="2" fill="${c}"/>`).join('')}
