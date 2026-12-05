@@ -19,7 +19,9 @@ const SAMPLE_STOCK = [
 ];
 
 /* ---------- Store (swap this for Google Sheets later) ---------- */
-const KEY = 'turkeyCarpet.v1';
+const ONLY = String(window.ONLY_SHOP || '').toUpperCase();
+const PFX = ONLY ? 'turkeyCarpet.' + ONLY.toLowerCase() + '.' : 'turkeyCarpet.';
+const KEY = ONLY ? PFX + 'v1' : 'turkeyCarpet.v1';
 const Store = {
   load() {
     try {
@@ -55,12 +57,13 @@ async function sha256(t) {
   return Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 if (!D.lang) D.lang = 'en';
+if (ONLY) { D.shops = D.shops.filter((x) => x.name === ONLY); if (!D.shops.length) D.shops = [{ id: 's1', name: ONLY, dot: '#0B0B0C' }]; }
 let SHOPS = D.shops;
 const SHORT = { s1: 'TK', s2: 'RM', s3: 'PV', s4: 'VD' };
 const shortOf = (s) => SHORT[s.id] || s.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 const S = {
   screen: 'home', view: 'all', shopSel: 's1', q: '', sort: 'az', open: {},
-  headStyle: (location.hash.match(/head-(a|b|c)/) || [])[1] || 'a', headBg: (location.hash.match(/bg-(none|blue|red)/) || [])[1] || 'none', fShop: 'all', chartShop: 'all', fItem: 0, fq: '', shop: localStorage.getItem('turkeyCarpet.user') || '', next: 'sale', lu: '', lp: '', showPw: false, err: '', item: 0, mode: 'out', meters: '', anim: true, spin: 0
+  headStyle: (location.hash.match(/head-(a|b|c)/) || [])[1] || 'a', headBg: (location.hash.match(/bg-(none|blue|red)/) || [])[1] || 'none', fShop: 'all', chartShop: 'all', fItem: 0, fq: '', shop: localStorage.getItem(PFX + 'user') || '', next: 'sale', lu: '', lp: '', showPw: false, err: '', item: 0, mode: 'out', meters: '', anim: true, spin: 0
 };
 
 /* ---------- helpers ---------- */
@@ -158,8 +161,8 @@ function go(screen) { S.screen = screen; S.anim = true; render(); window.scrollT
 /* ---------- Google Sheet connection (all shops share one stock) ---------- */
 const API = 'https://script.google.com/macros/s/AKfycbxU0zst6VZ-dI6A5blcFyHJsWn8pcl91vBcczLDzep0RGkYMW3Y-0EUsLqKGI915v9XWQ/exec';
 const Cloud = {
-  auth() { try { return JSON.parse(localStorage.getItem('turkeyCarpet.auth')); } catch (e) { return null; } },
-  setAuth(a) { try { a ? localStorage.setItem('turkeyCarpet.auth', JSON.stringify(a)) : localStorage.removeItem('turkeyCarpet.auth'); } catch (e) {} },
+  auth() { try { return JSON.parse(localStorage.getItem(PFX + 'auth')); } catch (e) { return null; } },
+  setAuth(a) { try { a ? localStorage.setItem(PFX + 'auth', JSON.stringify(a)) : localStorage.removeItem(PFX + 'auth'); } catch (e) {} },
   async get() { const r = await fetch(API + '?t=' + Date.now(), { cache: 'no-store' }); const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Sheet error'); return j; },
   async send(body) {
     const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
@@ -181,6 +184,7 @@ function itemIdxByName(n, per) {
 }
 function applySnap(j) {
   if (!j || !j.ok) return;
+  if (ONLY) { j.shops = [ONLY]; const st = {}; Object.keys(j.stock || {}).forEach((k) => { st[k] = {}; st[k][ONLY] = (j.stock[k] || {})[ONLY] || 0; }); j.stock = st; }
   (j.shops || []).forEach(shopIdByName);
   (j.items || []).forEach((x) => itemIdxByName(x.name, x.per));
   D.stock = D.items.map((it) => { const row = {}, src = (j.stock || {})[it.name] || {}; Object.keys(src).forEach((sn) => { row[shopIdByName(sn)] = Number(src[sn]) || 0; }); return row; });
@@ -201,7 +205,7 @@ async function sync(loud) {
   } catch (e) { if (loud) toast('Could not reach the sheet. Showing saved stock.'); }
   finally { syncing = false; }
 }
-function logoutNow() { S.shop = ''; localStorage.removeItem('turkeyCarpet.user'); Cloud.setAuth(null); S.lu = ''; S.lp = ''; }
+function logoutNow() { S.shop = ''; localStorage.removeItem(PFX + 'user'); Cloud.setAuth(null); S.lu = ''; S.lp = ''; }
 
 /* ---------- TOP BAR + MENU + PAGE HERO ---------- */
 function topBar() {
@@ -229,7 +233,7 @@ function menuHTML() {
       <button class="icon-btn" data-act="menuClose" aria-label="Close menu" style="width:40px;height:40px;background:var(--surface2);color:var(--ink)">${ic('close', 20, 'currentColor', 2.4)}</button>
     </div>
     <div style="display:flex;flex-direction:column;gap:10px">
-    ${MENU().map(([g, sub, icon, col, list], gi) => `<div class="mgrp${gi === S.menuGrp ? ' open' : ''}" style="background:var(--surface);border:1px solid var(--pillBd);border-radius:18px;overflow:hidden">
+    ${MENU().map(([g, sub, icon, col, list]) => [g, ONLY ? sub.replace(', shops', '').replace('See stock everywhere', 'See ' + ONLY + ' stock') : sub, icon, col, ONLY ? list.filter((x) => x[0] !== 'shops') : list]).map(([g, sub, icon, col, list], gi) => `<div class="mgrp${gi === S.menuGrp ? ' open' : ''}" style="background:var(--surface);border:1px solid var(--pillBd);border-radius:18px;overflow:hidden">
       <button data-act="menuGrp" data-id="${gi}" aria-expanded="${gi === S.menuGrp}" style="width:100%;border:0;background:transparent;display:flex;align-items:center;gap:12px;padding:12px;text-align:left">
         <span style="width:42px;height:42px;flex:none;border-radius:13px;background:${col};display:flex;align-items:center;justify-content:center;box-shadow:0 6px 14px ${col}44">${ic(icon, 20, '#fff', 2.2)}</span>
         <span style="flex:1;min-width:0"><b style="display:block;font-size:15.5px">${g}</b><span class="muted" style="display:block;font-size:12px;margin-top:1px">${esc(sub)}</span></span>
@@ -401,7 +405,7 @@ function homeHTML() {
           <div style="display:inline-flex;align-items:center;gap:7px;background:rgba(15,30,61,.55);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:600">
             <span style="width:8px;height:8px;border-radius:4px;background:var(--red);animation:pulse 1.4s infinite"></span>Live · Updated ${fmtTime(D.updatedAt)}
           </div>
-          <h1 class="num" style="margin:8px 0 0;font-size:clamp(22px,7vw,26px);line-height:1.05;white-space:nowrap">Stock Tracker</h1>
+          <h1 class="num" style="margin:8px 0 0;font-size:clamp(22px,7vw,26px);line-height:1.05;white-space:nowrap">${ONLY ? esc(ONLY) + ' Stock' : 'Stock Tracker'}</h1>
         </div>
         <button class="icon-btn" data-act="refresh" aria-label="Refresh" style="flex:none;width:40px;height:40px;border-radius:20px;background:#fff;color:#0B0B0C">${ic('refresh', 18, 'currentColor', 2.2, `style="transform:rotate(${S.spin}deg);transition:transform .7s ease"`)}</button>
       </div>
@@ -418,7 +422,7 @@ function homeHTML() {
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
       ${tile('today', 'Today Sale', 'Sales & stock in today', 'receipt', 'var(--mono)', '#fff', 'rgba(159,211,255,.16)', '#9FD3FF')}
       ${tile('sale', 'Add Sale', 'Sale or stock in', 'plus', 'var(--red)', '#fff', 'rgba(255,255,255,.18)', '#fff')}
-      ${tile('viewShop', 'Shop-wise Stock', SHOPS.length + ' shops', 'store', 'var(--blue)', '#0B0B0C', 'rgba(255,255,255,.55)', '#0B0B0C')}
+      ${ONLY ? tile('find', 'Find Stock', 'Search a carpet', 'search', 'var(--blue)', '#0B0B0C', 'rgba(255,255,255,.55)', '#0B0B0C') : tile('viewShop', 'Shop-wise Stock', SHOPS.length + ' shops', 'store', 'var(--blue)', '#0B0B0C', 'rgba(255,255,255,.55)', '#0B0B0C')}
       ${tile('items', 'Items', D.items.length + ' carpet items', 'roll', 'var(--surface)', 'var(--ink)', 'var(--surface2)', 'currentColor', 'border:1.5px solid var(--pillBd);')}
     </div>
   </main>`;
@@ -471,7 +475,8 @@ function chartHTML() {
 /* ---------- Current Stock header (variants) ---------- */
 function stockHead() {
   const v = S.headStyle;
-  const sub = S.view === 'all' ? 'All ' + SHOPS.length + ' shops together' : S.view === 'chart' ? 'Stock share by carpet' : esc(shopName(S.shopSel)) + ' only';
+  if (ONLY) S.view = 'all';
+  const sub = ONLY ? esc(ONLY) + ' shop' : S.view === 'all' ? 'All ' + SHOPS.length + ' shops together' : S.view === 'chart' ? 'Stock share by carpet' : esc(shopName(S.shopSel)) + ' only';
   const views = [['viewAll', 'all', 'All Shops', 'grid'], ['viewShop', 'shop', 'Shop-wise', 'store'], ['viewChart', 'chart', 'Chart', 'pie']];
   const sorts = [['az', 'A–Z', 'az'], ['most', 'Most', 'bars'], ['low', 'Low first', 'alert']];
   const shopChips = (onBg, offBg, offBd) => S.view === 'shop' ? `<div id="shopRow" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none">${SHOPS.map((s) => {
@@ -491,10 +496,10 @@ function stockHead() {
         <div style="flex:1;min-width:0"><h2 class="num" style="margin:0;font-size:18px;white-space:nowrap">Current Stock</h2><div class="muted" style="font-size:12px">${sub}</div></div>
         <span id="shown" style="font-size:11px;font-weight:700;background:var(--tag);color:var(--tagText);border-radius:999px;padding:5px 9px"></span>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">${views.map(([act, id, label, icon]) => {
+      ${ONLY ? '' : `<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">${views.map(([act, id, label, icon]) => {
         const on = S.view === id;
         return `<button data-act="${act}" style="border:0;border-radius:14px;padding:8px 4px;background:${on ? 'var(--sel)' : pill};color:${on ? '#fff' : 'var(--ink)'};display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;font-weight:700;border:1px solid ${on ? 'transparent' : 'var(--pillBd)'};box-shadow:${on ? '0 5px 12px var(--selShadow)' : 'none'};transition:background .2s">${ic(icon, 17, 'currentColor', 2.1)}${label}</button>`;
-      }).join('')}</div>
+      }).join('')}</div>`}
       ${shopChips('var(--chipOn)', bgMode === 'red' ? '#FFF6F6' : 'var(--surface)', pillBd)}
       ${S.view === 'chart' ? '' : search(bgMode === 'red' ? '#FFF6F6' : 'var(--surface)', '999px', 'border:1.5px solid ' + pillBd) + `
       <div class="row" style="gap:6px">${sorts.map(([id, label, icon]) => {
@@ -603,7 +608,7 @@ function cardsHTML() {
         </div>
       </div>
       <div class="row" style="flex-wrap:wrap;gap:4px">${pills}${r > 24 ? `<span class="muted" style="font-size:12px;font-weight:700">+${r - 24} rolls</span>` : ''}</div>
-      ${S.view === 'all' ? `
+      ${S.view === 'all' && !ONLY ? `
       <div style="display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--surface2);gap:2px">
         ${SHOPS.map((s) => `<div class="seg" data-w="${(((D.stock[i][s.id] || 0) / allT) * 100).toFixed(1)}%" style="background:${s.dot}"></div>`).join('')}
       </div>
@@ -644,7 +649,7 @@ function findHTML() {
       </label>
     </div>
     <div class="card" style="display:flex;flex-direction:column;gap:14px;padding:16px">
-      <div>
+      <div style="${ONLY ? 'display:none' : ''}">
         <div class="row" style="gap:6px;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.08em;margin-bottom:8px">${ic('store', 14, 'currentColor', 2.2)}SHOP</div>
         <div style="display:flex;flex-wrap:wrap;gap:7px">${[{ id: 'all', name: 'All shops', dot: 'linear-gradient(135deg,#E30613,#1F4FD8)' }].concat(SHOPS).map((s) => {
           const on = S.fShop === s.id;
@@ -652,7 +657,7 @@ function findHTML() {
             <span style="width:9px;height:9px;border-radius:5px;background:${s.dot};box-shadow:0 0 0 2px ${on ? 'rgba(255,255,255,.85)' : '#fff'}"></span>${esc(s.name)}</button>`;
         }).join('')}</div>
       </div>
-      <div style="border-top:1px solid #EEF3F8;padding-top:12px">
+      <div style="${ONLY ? '' : 'border-top:1px solid #EEF3F8;padding-top:12px'}">
         <div class="row" style="gap:6px;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.08em;margin-bottom:8px">${ic('roll', 14, 'currentColor', 2.2)}CARPET</div>
         <div id="fitems" style="display:flex;flex-wrap:wrap;gap:6px">${D.items.map((x, k) => {
           if (q && !x.name.includes(q)) return '';
@@ -820,7 +825,7 @@ const SET_MENU = [
   ['lang', 'Language', 'English', 'globe'],
   ['login', 'Shop login', '', 'user'],
   ['items', 'Add items', '', 'roll'],
-  ['shops', 'Add shops', '', 'store'],
+  ...(ONLY ? [] : [['shops', 'Add shops', '', 'store']]),
   ['stock', 'Add stock', 'Add rolls to a shop', 'box'],
   ['sales', 'Sales', 'All past sales of your shop', 'receipt']
 ];
@@ -1077,7 +1082,7 @@ function navHTML() {
   const item = (scr, act, icon, label) => `<button class="${on(scr)}" data-act="${act}"><span class="nav-ic">${ic(icon, 21, 'currentColor', 2)}</span>${label}</button>`;
   return `<nav class="nav">
     ${item('home', 'home', 'home', 'Home')}
-    ${item('shops', 'shops', 'store', 'Shops')}
+    ${ONLY ? item('today', 'today', 'receipt', 'Today') : item('shops', 'shops', 'store', 'Shops')}
     <button class="nav-mid ${on('sale')}" data-act="sale" aria-label="Add sale"><span class="nav-big">${ic('plus', 24, '#fff', 2.6)}</span>Sale</button>
     ${item('items', 'items', 'roll', 'Items')}
     ${item('settings', 'settings', 'gear', 'Settings')}
@@ -1256,12 +1261,13 @@ document.addEventListener('submit', (ev) => {
   const u = S.lu.trim().toLowerCase(), typed = S.lp;
   const btn = ev.target.querySelector('[type=submit]'); if (btn) { btn.disabled = true; btn.textContent = 'Checking…'; }
   sha256(typed).then((h) => Cloud.send({ action: 'login', user: u, hash: h }).then((j) => {
+      if (ONLY && String(j.shop).toUpperCase() !== ONLY) throw new Error('This app is only for ' + ONLY + '. Use the ' + ONLY + ' login.');
       Cloud.setAuth({ user: u, hash: h }); applySnap(j);
       const sid = shopIdByName(j.shop);
-      S.shop = sid; localStorage.setItem('turkeyCarpet.user', sid); S.lp = ''; S.err = '';
+      S.shop = sid; localStorage.setItem(PFX + 'user', sid); S.lp = ''; S.err = '';
       toast('Logged in as ' + shopName(sid)); go(S.next || 'sale');
     })).catch((e) => {
-      S.err = /password/i.test(e.message) ? 'Wrong username or password.' : /secure|subtle/i.test(e.message) ? 'Login needs a secure (https) page.' : 'No internet. Connect and try again.';
+      S.err = /only for/i.test(e.message) ? e.message : /password/i.test(e.message) ? 'Wrong username or password.' : /secure|subtle/i.test(e.message) ? 'Login needs a secure (https) page.' : 'No internet. Connect and try again.';
       render();
     });
 });
