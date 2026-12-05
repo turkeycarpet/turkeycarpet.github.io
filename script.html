@@ -1,0 +1,121 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Turkey Carpet – Script</title>
+<style>body{font-family:system-ui,Arial;margin:0;background:#F1F7FF;color:#0F1E3D}main{max-width:560px;margin:0 auto;padding:18px}
+button{width:100%;border:0;border-radius:16px;padding:18px;font-size:18px;font-weight:700;background:#1F4FD8;color:#fff}
+button.ok{background:#2FBF71}pre{white-space:pre-wrap;font-size:11px;background:#fff;border-radius:14px;padding:12px;max-height:50vh;overflow:auto}</style></head>
+<body><main><h2>Turkey Carpet script</h2><p>Tap the button, then paste in Apps Script.</p>
+<button id="b">Copy script</button><pre id="c">/**
+ * Turkey Carpet – Stock Tracker: Google Sheet connection.
+ * Paste ALL of this into Extensions → Apps Script (replace everything), Save, then Deploy as a Web app.
+ * Tabs needed: Stock, Entries, Logins (from &quot;Turkey Carpet Database&quot;).
+ */
+const TZ = &#x27;Asia/Kolkata&#x27;;
+
+function sheet_(name) { return SpreadsheetApp.getActive().getSheetByName(name); }
+function out_(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
+function up_(v) { return String(v == null ? &#x27;&#x27; : v).trim().toUpperCase(); }
+function r2_(n) { return Math.round(n * 100) / 100; }
+
+function rollsText_(m, per) {
+  if (m &lt;= 0) return &#x27;Out of stock&#x27;;
+  const r = Math.floor(m / per + 1e-9), x = r2_(m - r * per);
+  if (r === 0) return x + &#x27; m&#x27;;
+  return r + (r === 1 ? &#x27; roll&#x27; : &#x27; rolls&#x27;) + (x ? &#x27; + &#x27; + x + &#x27; m&#x27; : &#x27;&#x27;);
+}
+
+/** All stock, for everyone (no login needed to view stock). */
+function snapshot_() {
+  const rows = sheet_(&#x27;Stock&#x27;).getDataRange().getValues().slice(1);
+  const items = [], shops = [], stock = {};
+  rows.forEach(function (r) {
+    const s = up_(r[0]), it = up_(r[1]);
+    if (!s || !it) return;
+    const per = Number(r[2]) || 25, m = Number(r[3]) || 0;
+    if (shops.indexOf(s) &lt; 0) shops.push(s);
+    if (!items.some(function (x) { return x.name === it; })) items.push({ name: it, per: per });
+    (stock[it] = stock[it] || {})[s] = m;
+  });
+  return { ok: true, items: items, shops: shops, stock: stock, updatedAt: Date.now() };
+}
+
+/** Returns the shop name for a valid username + password hash, else null. */
+function login_(user, hash) {
+  const rows = sheet_(&#x27;Logins&#x27;).getDataRange().getValues().slice(1);
+  for (let i = 0; i &lt; rows.length; i++) {
+    if (String(rows[i][0]).trim().toLowerCase() === String(user || &#x27;&#x27;).trim().toLowerCase() &amp;&amp;
+        String(rows[i][2]).trim() === String(hash || &#x27;&#x27;).trim()) return up_(rows[i][1]);
+  }
+  return null;
+}
+
+/** One shop&#x27;s entries from the last 60 days (other shops cannot see them). */
+function entriesFor_(shop) {
+  const rows = sheet_(&#x27;Entries&#x27;).getDataRange().getValues().slice(1);
+  const since = Date.now() - 60 * 24 * 3600 * 1000, list = [];
+  rows.forEach(function (r) {
+    if (up_(r[3]) !== shop || Number(r[9]) &lt; since) return;
+    list.push({ id: String(r[0]), ts: Number(r[9]), shop: shop, item: up_(r[4]), type: String(r[5]) === &#x27;Sale&#x27; ? &#x27;out&#x27; : &#x27;in&#x27;, m: Number(r[6]) });
+  });
+  return list;
+}
+
+function findStockRow_(values, shop, item) {
+  for (let i = 1; i &lt; values.length; i++) if (up_(values[i][0]) === shop &amp;&amp; up_(values[i][1]) === item) return i;
+  return -1;
+}
+
+function doGet() { return out_(snapshot_()); }
+
+function doPost(e) {
+  let b;
+  try { b = JSON.parse(e.postData.contents); } catch (err) { return out_({ ok: false, error: &#x27;Bad request&#x27; }); }
+  const shop = login_(b.user, b.hash);
+  if (!shop) return out_({ ok: false, error: &#x27;Wrong username or password&#x27; });
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    if (b.action === &#x27;login&#x27; || b.action === &#x27;entries&#x27;) {
+      const s = snapshot_(); s.shop = shop; s.entries = entriesFor_(shop); return out_(s);
+    }
+
+    const st = sheet_(&#x27;Stock&#x27;), v = st.getDataRange().getValues();
+
+    if (b.action === &#x27;entry&#x27;) {
+      const item = up_(b.item), m = r2_(Number(b.m)), type = b.type === &#x27;in&#x27; ? &#x27;in&#x27; : &#x27;out&#x27;;
+      if (!(m &gt; 0)) return out_({ ok: false, error: &#x27;Enter the metres&#x27; });
+      const row = findStockRow_(v, shop, item);
+      if (row &lt; 0) return out_({ ok: false, error: item + &#x27; is not listed for &#x27; + shop });
+      const per = Number(v[row][2]) || 25, now = Number(v[row][3]) || 0;
+      const after = r2_(type === &#x27;out&#x27; ? now - m : now + m);
+      if (after &lt; 0) return out_({ ok: false, error: &#x27;More than the stock in &#x27; + shop + &#x27; (&#x27; + now + &#x27; m)&#x27; });
+      st.getRange(row + 1, 4).setValue(after);
+      const d = new Date(), id = Utilities.getUuid().slice(0, 8);
+      sheet_(&#x27;Entries&#x27;).appendRow([id, Utilities.formatDate(d, TZ, &#x27;yyyy-MM-dd&#x27;), Utilities.formatDate(d, TZ, &#x27;hh:mm a&#x27;),
+        shop, item, type === &#x27;out&#x27; ? &#x27;Sale&#x27; : &#x27;Stock in&#x27;, m, rollsText_(m, per), String(b.user), d.getTime()]);
+      const s = snapshot_(); s.shop = shop; s.entries = entriesFor_(shop); s.id = id; return out_(s);
+    }
+
+    if (b.action === &#x27;delete&#x27;) {
+      const es = sheet_(&#x27;Entries&#x27;), ev = es.getDataRange().getValues();
+      for (let i = 1; i &lt; ev.length; i++) {
+        if (String(ev[i][0]) === String(b.id) &amp;&amp; up_(ev[i][3]) === shop) {
+          const row = findStockRow_(v, shop, up_(ev[i][4]));
+          if (row &gt;= 0) {
+            const now = Number(v[row][3]) || 0, m = Number(ev[i][6]) || 0;
+            st.getRange(row + 1, 4).setValue(r2_(String(ev[i][5]) === &#x27;Sale&#x27; ? now + m : now - m));
+          }
+          es.deleteRow(i + 1);
+          const s = snapshot_(); s.shop = shop; s.entries = entriesFor_(shop); return out_(s);
+        }
+      }
+      return out_({ ok: false, error: &#x27;Entry not found&#x27; });
+    }
+
+    return out_({ ok: false, error: &#x27;Unknown action&#x27; });
+  } finally {
+    lock.releaseLock();
+  }
+}
+</pre></main>
+<script>document.getElementById('b').onclick=async()=>{const t=document.getElementById('c').textContent;try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}const b=document.getElementById('b');b.textContent='Copied ✓';b.className='ok'}</script></body></html>
