@@ -85,6 +85,9 @@ button{cursor:pointer}
 @keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 .menu-bg{position:fixed;inset:0;background:rgba(10,20,45,.45);z-index:20;animation:fadeIn .2s ease}
 .menu{position:fixed;top:0;right:0;bottom:0;width:min(330px,88vw);background:var(--page,#F1F7FF);z-index:21;padding:16px 14px calc(20px + env(safe-area-inset-bottom));overflow-y:auto;box-shadow:-10px 0 30px rgba(10,20,45,.25);border-radius:24px 0 0 24px;animation:slideIn .25s ease}
+.mlist{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease}.mlist>div{overflow:hidden;min-height:0}
+.mgrp.open .mlist{grid-template-rows:1fr}
+.mchev{transition:transform .25s}.mgrp.open .mchev{transform:rotate(180deg)}
 @keyframes slideIn{from{transform:translateX(100%)}to{transform:none}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 .eyebrow{font-size:11px;font-weight:700;letter-spacing:.2em;color:var(--blue)}
@@ -122,6 +125,6 @@ table.x td{padding:9px 8px;border-top:1px solid #E6EEF6}
   fit(); window.addEventListener('resize', fit);
 })();
 </script>
-<script src="app.js?v=19"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>

@@ -165,24 +165,31 @@ function topBar() {
     </div></div>`;
 }
 const MENU = () => [
-  ['Stock', [['home', 'Current stock', 'All shops, all items', 'layers'], ['find', 'Find stock', 'Search a carpet', 'search'], ['shops', 'Shops', 'Stock in each shop', 'store'], ['items', 'Items', 'Carpets and add item', 'roll']]],
-  ['Sales', [['sale', 'Add sale', 'Sale or stock in', 'plus'], ['today', 'Today sale', 'Your shop only', 'receipt'], ['m:sales', 'All sales', 'Past sales of your shop', 'calc']]],
-  ['Manage', [['m:stock', 'Add stock', 'Add rolls to a shop', 'box'], ['m:shops', 'Add shop', 'New shop and login', 'store'], ['m:login', 'Shop login', S.shop ? 'Logged in: ' + shopName(S.shop) : 'Not logged in', 'user'], ['settings', 'Settings', 'Language and more', 'gear']]]
+  ['Stock', 'See stock everywhere', 'layers', '#1F4FD8', [['home', 'Current stock', 'layers'], ['find', 'Find stock', 'search'], ['shops', 'Shops', 'store'], ['items', 'Items', 'roll']]],
+  ['Sales', 'Add and see sales', 'receipt', '#E30613', [['sale', 'Add sale', 'plus'], ['today', 'Today sale', 'receipt'], ['m:sales', 'All sales', 'calc']]],
+  ['Manage', 'Add stock, shops, items', 'box', '#0E9F8E', [['m:stock', 'Add stock', 'box'], ['shops', 'Add shop', 'store'], ['items', 'Add item', 'roll']]],
+  ['Account', S.shop ? 'Logged in: ' + shopName(S.shop) : 'Login and settings', 'user', '#6D4FE0', [['m:login', 'Shop login', 'user'], ['m:lang', 'Language', 'globe'], ['settings', 'Settings', 'gear']]]
 ];
 function menuHTML() {
   if (!S.menu) return '';
+  if (S.menuGrp == null) S.menuGrp = 0;
   return `<div class="menu-bg" data-act="menuClose"></div>
   <aside class="menu" role="dialog" aria-label="Menu">
-    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+    <div class="row" style="justify-content:space-between;margin-bottom:14px">
       <img src="logo-wide.png" alt="Turkey Carpet Centre" style="height:30px;width:auto">
       <button class="icon-btn" data-act="menuClose" aria-label="Close menu" style="width:40px;height:40px;background:var(--surface2);color:var(--ink)">${ic('close', 20, 'currentColor', 2.4)}</button>
     </div>
-    ${MENU().map(([g, list]) => `<div class="eyebrow" style="color:var(--muted);margin:14px 4px 6px">${g.toUpperCase()}</div>
-      <div style="background:var(--surface);border:1px solid var(--pillBd);border-radius:18px;padding:2px 12px">${list.map(([act, t, sub, icon]) => `
-        <button data-act="menuGo" data-id="${act}" class="list-item" style="width:100%;border:0;border-bottom:1px solid #EEF3F8;background:transparent;text-align:left;padding:11px 0">
-          <span style="width:38px;height:38px;flex:none;border-radius:12px;background:${act === 'sale' ? 'var(--red)' : 'var(--ok)'};display:flex;align-items:center;justify-content:center">${ic(icon, 18, act === 'sale' ? '#fff' : 'var(--okText)', 2.2)}</span>
-          <span style="flex:1;min-width:0"><b style="display:block;font-size:14.5px">${t}</b><span class="muted" style="display:block;font-size:12px;margin-top:1px">${esc(sub)}</span></span>
-          ${ic('chevR', 16, '#8A93A8', 2.2)}</button>`).join('')}</div>`).join('')}
+    <div style="display:flex;flex-direction:column;gap:10px">
+    ${MENU().map(([g, sub, icon, col, list], gi) => `<div class="mgrp${gi === S.menuGrp ? ' open' : ''}" style="background:var(--surface);border:1px solid var(--pillBd);border-radius:18px;overflow:hidden">
+      <button data-act="menuGrp" data-id="${gi}" aria-expanded="${gi === S.menuGrp}" style="width:100%;border:0;background:transparent;display:flex;align-items:center;gap:12px;padding:12px;text-align:left">
+        <span style="width:42px;height:42px;flex:none;border-radius:13px;background:${col};display:flex;align-items:center;justify-content:center;box-shadow:0 6px 14px ${col}44">${ic(icon, 20, '#fff', 2.2)}</span>
+        <span style="flex:1;min-width:0"><b style="display:block;font-size:15.5px">${g}</b><span class="muted" style="display:block;font-size:12px;margin-top:1px">${esc(sub)}</span></span>
+        <span class="mchev">${ic('chev', 18, '#8A93A8', 2.4)}</span></button>
+      <div class="mlist"><div><div style="padding:0 12px 10px 66px;display:flex;flex-direction:column">${list.map(([act, t, ico]) => `
+        <button data-act="menuGo" data-id="${act}" style="border:0;background:transparent;display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #EEF3F8;text-align:left;font-size:14px;font-weight:600;color:var(--ink)">
+          ${ic(ico, 16, col, 2.2)}<span style="flex:1">${t}</span>${ic('chevR', 14, '#B0B8C8', 2.2)}</button>`).join('')}</div></div></div>
+    </div>`).join('')}
+    </div>
   </aside>`;
 }
 /* ---------- PAGE HERO (ZEST-style illustrated banner) ---------- */
@@ -1048,6 +1055,9 @@ document.addEventListener('click', (ev) => {
     case 'shops': go('shops'); break;
     case 'shopsSel': S.shopsSel = id; S.anim = true; render(); break;
     case 'menu': S.menu = true; render(); break;
+    case 'menuGrp': { const gi = +id, el = b.closest('.mgrp'), was = el.classList.contains('open');
+      document.querySelectorAll('.mgrp.open').forEach((x) => { x.classList.remove('open'); x.firstElementChild.setAttribute('aria-expanded', 'false'); });
+      if (!was) { el.classList.add('open'); b.setAttribute('aria-expanded', 'true'); S.menuGrp = gi; } else S.menuGrp = -1; break; }
     case 'menuClose': S.menu = false; render(); break;
     case 'menuGo': {
       S.menu = false;
