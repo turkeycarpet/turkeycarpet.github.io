@@ -1,4 +1,4 @@
-/* Turkey Carpet – Carpet Updates
+/* Turkey Carpet – Stock Tracker
    Data is kept on this device for now (localStorage).
    All reads/writes go through `Store`, so it can be switched to Google Sheets later. */
 
@@ -171,7 +171,7 @@ function homeHTML() {
           <div style="display:inline-flex;align-items:center;gap:7px;background:rgba(11,11,12,.55);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:600">
             <span style="width:8px;height:8px;border-radius:4px;background:var(--red);animation:pulse 1.4s infinite"></span>Live · Updated ${fmtTime(D.updatedAt)}
           </div>
-          <h1 class="num" style="margin:8px 0 0;font-size:clamp(22px,7vw,26px);line-height:1.05;white-space:nowrap">Carpet Updates</h1>
+          <h1 class="num" style="margin:8px 0 0;font-size:clamp(22px,7vw,26px);line-height:1.05;white-space:nowrap">Stock Tracker</h1>
         </div>
         <button class="icon-btn" data-act="refresh" aria-label="Refresh" style="flex:none;width:40px;height:40px;border-radius:20px;background:#fff;color:#0B0B0C">${ic('refresh', 18, 'currentColor', 2.2, `style="transform:rotate(${S.spin}deg);transition:transform .7s ease"`)}</button>
       </div>
