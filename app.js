@@ -337,13 +337,6 @@ function buildHero(h, key) {
 function homeHTML() {
   return `
   <div style="padding:12px 14px 0;display:flex;flex-direction:column;gap:12px">
-    <div class="row" style="justify-content:space-between;background:var(--head);border-radius:22px;padding:8px 10px 8px 14px;box-shadow:0 6px 18px var(--shadow);border:1px solid var(--headBd)">
-      <img src="logo-wide.png" alt="Turkey Carpet Centre" style="height:32px;width:auto;max-width:56%;object-fit:contain;display:block">
-      <div class="row" style="gap:8px">
-        <button class="icon-btn" data-act="find" aria-label="Find stock" style="width:40px;height:40px;background:var(--searchBtn);border:1px solid var(--pillBd);color:#15161A">${ic('search', 18, 'currentColor', 2.2)}</button>
-        <button class="icon-btn" data-act="menu" aria-label="Menu" style="width:40px;height:40px;background:var(--sel);color:#fff;box-shadow:0 6px 14px var(--selShadow)">${ic('menu', 20, 'currentColor', 2.4)}</button>
-      </div>
-    </div>
     <div style="position:relative;height:170px;border-radius:22px;overflow:hidden;box-shadow:0 16px 36px rgba(11,11,12,.18)">
       <img src="hero.jpg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 60%;animation:heroZoom 1.4s ease both">
       <div style="position:absolute;inset:0;background:#1F4FD8;mix-blend-mode:multiply;opacity:.55"></div><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,30,80,.15) 0%,rgba(12,30,80,.35) 50%,rgba(8,18,44,.92) 100%)"></div>
@@ -1028,7 +1021,7 @@ function render() {
   document.body.dataset.theme = (location.hash.match(/theme-(\d)/) || [])[1] || '5';
   document.querySelector('meta[name=theme-color]').content = S.screen === 'home' || S.screen === 'find' ? '#F1F7FF' : '#F2F7FC';
   const key = S.screen === 'settings' && S.sub ? S.sub : S.screen;
-  const page = S.screen === 'home' ? body : topBar() + body;
+  const page = topBar() + body;
   app.innerHTML = page + navHTML() + menuHTML();
   const hh = app.querySelector('header.dark'); if (hh) buildHero(hh, key);
   document.body.style.overflow = S.menu ? 'hidden' : '';
