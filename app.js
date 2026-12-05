@@ -346,10 +346,10 @@ function homeHTML() {
     </div>
     <div style="position:relative;height:170px;border-radius:22px;overflow:hidden;box-shadow:0 16px 36px rgba(11,11,12,.18)">
       <img src="hero.jpg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 60%;animation:heroZoom 1.4s ease both">
-      <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,11,12,0) 25%,rgba(11,11,12,.85) 100%)"></div>
+      <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(47,123,255,.34) 0%,rgba(31,79,216,.24) 45%,rgba(15,30,61,.88) 100%)"></div>
       <div style="position:absolute;left:16px;right:16px;bottom:16px;color:#fff;display:flex;justify-content:space-between;align-items:flex-end;gap:10px">
         <div style="min-width:0">
-          <div style="display:inline-flex;align-items:center;gap:7px;background:rgba(11,11,12,.55);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:600">
+          <div style="display:inline-flex;align-items:center;gap:7px;background:rgba(15,30,61,.55);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:600">
             <span style="width:8px;height:8px;border-radius:4px;background:var(--red);animation:pulse 1.4s infinite"></span>Live · Updated ${fmtTime(D.updatedAt)}
           </div>
           <h1 class="num" style="margin:8px 0 0;font-size:clamp(22px,7vw,26px);line-height:1.05;white-space:nowrap">Stock Tracker</h1>
