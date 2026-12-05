@@ -3,15 +3,16 @@
 <style>body{font-family:system-ui,Arial;margin:0;background:#F1F7FF;color:#0F1E3D}main{max-width:560px;margin:0 auto;padding:18px}
 button{width:100%;border:0;border-radius:16px;padding:18px;font-size:18px;font-weight:700;background:#1F4FD8;color:#fff}
 button.ok{background:#2FBF71}pre{white-space:pre-wrap;font-size:11px;background:#fff;border-radius:14px;padding:12px;max-height:50vh;overflow:auto}</style></head>
-<body><main><h2>Turkey Carpet script</h2><p>Tap the button, then paste in Apps Script.</p>
-<button id="b">Copy script</button><pre id="c">/**
+<body><main><h2>Turkey Carpet script</h2><p>1. Tap <b>Copy script</b>.<br>2. Tap <b>Open Apps Script</b>, select all, paste, save.</p>
+<button id="b">Copy script</button><a href="https://script.google.com/home/projects/create" target="_blank" style="display:block;text-align:center;margin-top:10px;border-radius:16px;padding:16px;font-size:17px;font-weight:700;background:#0F1E3D;color:#fff;text-decoration:none">Open Apps Script ↗</a><pre id="c">/**
  * Turkey Carpet – Stock Tracker: Google Sheet connection.
  * Paste ALL of this into Extensions → Apps Script (replace everything), Save, then Deploy as a Web app.
  * Tabs needed: Stock, Entries, Logins (from &quot;Turkey Carpet Database&quot;).
  */
 const TZ = &#x27;Asia/Kolkata&#x27;;
 
-function sheet_(name) { return SpreadsheetApp.getActive().getSheetByName(name); }
+const SHEET_ID = &#x27;1QbSIm4p6VuMz5sJFXzy3KG9mp8RsC1sUm0tG4lswQLo&#x27;;
+function sheet_(name) { return SpreadsheetApp.openById(SHEET_ID).getSheetByName(name); }
 function out_(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
 function up_(v) { return String(v == null ? &#x27;&#x27; : v).trim().toUpperCase(); }
 function r2_(n) { return Math.round(n * 100) / 100; }
