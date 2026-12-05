@@ -651,20 +651,7 @@ function cardsHTML() {
             <div class="row" style="gap:10px"><span style="width:26px;height:26px;flex:none;border-radius:9px;background:${chex(c)};box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)"></span><b style="flex:1;font-size:15px">${esc(c)}</b>
               <span class="num" style="font-size:16px;font-weight:700;color:var(--ink)">${m <= 0 ? 'Out of stock' : rr ? rr + (rr === 1 ? ' roll' : ' rolls') + (xx ? ` <span style="font-size:11.5px;font-weight:700">+ ${xx} mtr</span>` : '') : `<span style="font-size:11.5px">${xx} mtr</span>`}</span></div>
             <div class="row" style="gap:4px;padding-left:36px;justify-content:space-between;align-items:center"><span class="row" style="gap:4px;flex-wrap:wrap">${pl}</span><span class="num" style="font-size:18px;font-weight:700;white-space:nowrap;color:${chex(c)}">${m}<span style="font-size:12px;font-weight:600"> mtr</span></span></div></div>`; }).join('')}</div>` : ''}`; })() : ''}
-      ${S.view === 'all' && !ONLY ? `
-      <div style="display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--surface2);gap:2px">
-        ${SHOPS.map((s) => `<div class="seg" data-w="${(((D.stock[i][s.id] || 0) / allT) * 100).toFixed(1)}%" style="background:${s.dot}"></div>`).join('')}
-      </div>
-      <button data-act="toggle" data-id="${i}" aria-expanded="${open}" style="border:0;border-top:1px solid var(--pillBd);background:transparent;color:var(--ink);padding:10px 0 0;display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:700">
-        <span class="row" style="gap:7px">${ic('store', 16)}${open ? 'Hide shops' : 'See stock in ' + SHOPS.length + ' shops'}</span>
-        ${ic('chev', 18, '#E30613', 2.4, `style="transform:rotate(${open ? 180 : 0}deg);transition:transform .3s"`)}
-      </button>
-      ${open ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${SHOPS.map((s) => `
-        <div style="background:var(--surface2);border-radius:12px;padding:8px 10px">
-          <div class="row muted" style="gap:6px;font-size:11px;font-weight:700;letter-spacing:.04em"><span style="width:8px;height:8px;border-radius:4px;background:${s.dot}"></span>${s.name}</div>
-          <div class="num" style="font-size:17px;font-weight:700;margin-top:2px">${D.stock[i][s.id] || 0} mtr</div>
-          <div class="muted" style="font-size:11px">${rolls(D.stock[i][s.id] || 0, it.per)}</div>
-        </div>`).join('')}</div>` : ''}` : ''}
+
     </div>`;
   }).join('');
 }
