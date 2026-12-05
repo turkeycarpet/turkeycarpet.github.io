@@ -620,8 +620,8 @@ function cardsHTML() {
   return order.map((i, k) => {
     const it = D.items[i], total = totalOf(i), { r, x } = split(total, it.per), low = isLow(i);
     let pills = '';
-    for (let j = 0; j < Math.min(r, 13); j++) pills += `<div class="pill"><i data-w="100%" style="background:var(--barFull);transition-delay:${j * 20}ms"></i></div>`;
-    if (x > 0 && r < 13) pills += `<div class="pill"><i data-w="${Math.round((x / it.per) * 100)}%" style="background:var(--ink);transition-delay:${Math.min(r, 13) * 20}ms"></i></div>`;
+    for (let j = 0; j < Math.min(r, 23); j++) pills += `<div class="pill"><i data-w="100%" style="background:var(--barFull);transition-delay:${j * 20}ms"></i></div>`;
+    if (x > 0 && r < 23) pills += `<div class="pill"><i data-w="${Math.round((x / it.per) * 100)}%" style="background:var(--ink);transition-delay:${Math.min(r, 23) * 20}ms"></i></div>`;
     const allT = SHOPS.reduce((a, s) => a + (D.stock[i][s.id] || 0), 0) || 1;
     const open = !!S.open[i];
     return `<div class="card fade" style="display:flex;flex-direction:column;gap:10px;animation-delay:${Math.min(k, 8) * 60}ms">
@@ -641,7 +641,7 @@ function cardsHTML() {
           ${x > 0 ? `<div class="row" style="gap:5px;font-size:12px;font-weight:700;color:var(--ink)">${ic('scissors', 14)}+ ${x} mtr cut roll</div>` : ''}
         </div>
       </div>
-      <div class="row" style="flex-wrap:wrap;gap:4px;align-items:center">${pills}${r > 13 || (r === 13 && x > 0) ? `<b style="font-size:18px;line-height:1;color:var(--barFull);margin-left:2px">+</b>` : ''}</div>
+      <div class="row" style="flex-wrap:wrap;gap:4px;align-items:center">${pills}${r > 23 || (r === 23 && x > 0) ? `<b style="font-size:18px;line-height:1;color:var(--barFull);margin-left:2px">+</b>` : ''}</div>
       ${colsOf(i).length ? (() => { const cs = colsOf(i), ids = S.view === 'shop' ? [S.shopSel] : SHOPS.map((s) => s.id), co = !!S.copen[i], mx = Math.max(1, ...cs.map((c) => cAmt(i, c, ids)));
         return `<button data-act="ctoggle" data-id="${i}" aria-expanded="${co}" style="border:0;border-top:1px solid var(--pillBd);background:transparent;color:var(--ink);padding:10px 0 0;display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700">
           <span style="display:flex">${cs.slice(0, 6).map((c, k) => `<span style="width:14px;height:14px;border-radius:7px;background:${chex(c)};border:2px solid #fff;margin-left:${k ? -4 : 0}px"></span>`).join('')}</span>

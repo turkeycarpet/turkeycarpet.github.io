@@ -1,5 +1,5 @@
-const CACHE = 'turkey-only-v17';
-const FILES = ['./', 'index.html', '../app.js?v=40', 'logo.png', 'logo-wide.png', 'hero.jpg', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
+const CACHE = 'turkey-only-v18';
+const FILES = ['./', 'index.html', '../app.js?v=41', 'logo.png', 'logo-wide.png', 'hero.jpg', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
