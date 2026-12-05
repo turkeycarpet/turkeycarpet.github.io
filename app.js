@@ -197,15 +197,30 @@ const roll = (x, cy, len, r, body, end, stripe) => `<g>
   <ellipse cx="${x + len}" cy="${cy}" rx="${r * .13}" ry="${r * .3}" fill="${body}" opacity=".7"/></g>`;
 const ILL = {
   shops: () => `<svg viewBox="0 0 230 160">
-    <rect x="40" y="58" width="150" height="92" rx="6" fill="#fff"/>
-    <path d="M30 40h170l-8 26H38z" fill="#1F4FD8"/>
-    ${[0, 1, 2, 3, 4, 5, 6, 7].map((k) => `<path d="M${38 + k * 19.25} 66 a9.6 9.6 0 0 0 19.25 0z" fill="${k % 2 ? '#fff' : '#E30613'}"/>`).join('')}
-    <path d="M30 40h170" stroke="#12306F" stroke-width="3"/>
-    <rect x="70" y="24" width="90" height="20" rx="6" fill="#0F1E3D"/><text x="115" y="38" text-anchor="middle" font-family="Space Grotesk,Arial" font-weight="700" font-size="11" fill="#fff" letter-spacing="1">TURKEY</text>
-    <rect x="52" y="86" width="64" height="44" rx="4" fill="#DCEBFA"/>
-    ${roll(58, 98, 46, 7, '#E30613', '#FF8A8F', '#fff')}${roll(58, 117, 46, 7, '#1F4FD8', '#8FB4F7', '#9FD3FF')}
-    <rect x="132" y="86" width="40" height="64" rx="4" fill="#12306F"/><circle cx="164" cy="120" r="2.5" fill="#F5C04A"/>
-    <rect x="30" y="148" width="170" height="6" rx="3" fill="#B9CDE6"/></svg>`,
+    <rect x="14" y="150" width="202" height="7" rx="3" fill="#B9A89C"/>
+    <rect x="20" y="10" width="190" height="56" rx="3" fill="#9AA3AE"/>
+    <rect x="14" y="6" width="202" height="8" rx="2" fill="#7D8792"/>
+    ${[32, 92, 152].map((x) => `<rect x="${x}" y="20" width="46" height="34" rx="2" fill="#2C3440"/><rect x="${x + 3}" y="23" width="19" height="28" fill="#5EB3F2"/><rect x="${x + 24}" y="23" width="19" height="28" fill="#4AA3E8"/>`).join('')}
+    <rect x="12" y="64" width="206" height="30" rx="3" fill="#8A939E"/>
+    <rect x="12" y="91" width="206" height="4" fill="#6E7781"/>
+    <text x="22" y="80" font-family="Space Grotesk,Arial" font-weight="700" font-size="15" fill="#F5C518" letter-spacing=".5">TURKEY</text>
+    <text x="20" y="90" font-family="Arial" font-weight="700" font-size="7.5" fill="#fff" letter-spacing=".4">carpet centre</text>
+    <path d="M110 68c10 2 13 12 6 19-4 4-10 5-15 4 5-2 8-6 8-11 0-5-2-9 1-12z" fill="#F5C518"/><path d="M110 68c-3 4-3 9 0 13l-6 9c-3-6-1-16 6-22z" fill="#fff"/>
+    <text x="132" y="80" font-family="Noto Sans Malayalam,Arial" font-weight="700" font-size="12" fill="#F5C518">തുർക്കി</text>
+    <text x="134" y="90" font-family="Noto Sans Malayalam,Arial" font-weight="700" font-size="7" fill="#fff">കാർപ്പറ്റ് സെന്റർ</text>
+    <rect x="16" y="95" width="198" height="55" fill="#6B737D"/>
+    <rect x="20" y="99" width="54" height="40" fill="#3A4350"/>${['#E05A47', '#3E7BD1', '#2F9E5C', '#F0C93B'].map((c, k) => `<rect x="${24 + k * 12}" y="${118 - (k % 2) * 4}" width="10" height="${20 + (k % 2) * 4}" rx="2" fill="${c}"/>`).join('')}
+    <rect x="20" y="139" width="54" height="6" fill="#F2B705"/>
+    <rect x="80" y="99" width="38" height="46" fill="#D9DEE3"/><rect x="84" y="104" width="30" height="10" fill="#AEB6BF"/>
+    <rect x="124" y="99" width="86" height="41" fill="#2A323D"/>
+    ${['#B3263A', '#2D5FA8', '#1F7A4D', '#E8D9A8', '#C0273B', '#17694A', '#B0263A'].map((c, k) => `<rect x="${128 + k * 11.5}" y="103" width="10" height="37" rx="2" fill="${c}"/>${k % 3 === 0 ? `<path d="M${128 + k * 11.5} ${112 + k} l5 -5 l5 5 l-5 5z" fill="#fff" opacity=".45"/>` : ''}`).join('')}
+    <rect x="124" y="99" width="86" height="41" fill="#9FD3FF" opacity=".12"/>
+    <rect x="124" y="140" width="86" height="10" fill="#E9E3D8"/>
+    <rect x="76" y="140" width="48" height="4" fill="#C2513E"/><rect x="72" y="144" width="56" height="3" fill="#A84432"/><rect x="68" y="147" width="64" height="3" fill="#C2513E"/>
+    <rect x="16" y="145" width="58" height="5" fill="#B2493A"/>
+    <g><rect x="40" y="118" width="14" height="32" rx="2" fill="#D8A62A"/><ellipse cx="47" cy="118" rx="7" ry="2.5" fill="#F1D27A"/><rect x="40" y="142" width="14" height="6" fill="#7A3B5C" opacity=".7"/></g>
+    <g><rect x="56" y="114" width="16" height="36" rx="2" fill="#B3192A"/><ellipse cx="64" cy="114" rx="8" ry="2.8" fill="#F3EEE6"/><path d="M56 140h16v8H56z" fill="#F3EEE6" opacity=".55"/><path d="M56 144l4-3 4 3 4-3 4 3" stroke="#B3192A" stroke-width="1.2" fill="none"/></g>
+    <rect x="86" y="147" width="18" height="3" rx="1" fill="#E3262E"/></svg>`,
   items: () => `<svg viewBox="0 0 230 160">
     <ellipse cx="115" cy="150" rx="95" ry="7" fill="#E7C9B5" opacity=".6"/>
     ${roll(28, 128, 70, 16, '#E30613', '#FF9DA1', '#FFD7D9')}${roll(108, 128, 70, 16, '#1F4FD8', '#9FC0FF', '#9FD3FF')}
