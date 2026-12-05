@@ -43,7 +43,17 @@ const Store = {
 let D = Store.load();
 const DOTS = ['#0B0B0C', '#E30613', '#9FD3FF', '#4A9BE0', '#8E1400', '#79BFFF', '#55555A'];
 if (!D.shops) D.shops = DEFAULT_SHOPS.map((x) => ({ ...x }));
-if (!D.logins) D.logins = { turkey: ['s1', '1111'], rafamart: ['s2', '2222'], paravathani: ['s3', '3333'], vdk: ['s4', '4444'] };
+// Passwords are stored only as SHA-256 hashes (never readable in this code).
+const DEFAULT_LOGINS = { turkey: ['s1', '4590938fc0df22a744c6418f39e45878a1c8f164b86461b8f9faa1ee6944d656'], rafamart: ['s2', 'ff675cffd284051969ab547ca6257f84ef97b80fece47f2418436a36cea51f66'], paravathani: ['s3', '962990dc300990a84d5427915af92046e11b3d5bbc6e027ec15b06497e42bf85'], vdk: ['s4', '7f2d69db28a6184bb7377c01c833e458c8a159036eb9ab69d6f8184bd6011024'] };
+if (!D.logins || D.loginsVer !== 2) {
+  const extra = {};
+  if (D.logins) Object.keys(D.logins).forEach((u) => { if (!DEFAULT_LOGINS[u] && D.logins[u][1] && D.logins[u][1].length === 64) extra[u] = D.logins[u]; });
+  D.logins = Object.assign({}, DEFAULT_LOGINS, extra); D.loginsVer = 2; Store.save(D);
+}
+async function sha256(t) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+  return Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, '0')).join('');
+}
 if (!D.lang) D.lang = 'en';
 let SHOPS = D.shops;
 const SHORT = { s1: 'TK', s2: 'RM', s3: 'PV', s4: 'VD' };
@@ -562,7 +572,7 @@ function loginHTML() {
       ${S.err ? `<div class="row" style="gap:6px;font-size:13px;font-weight:700;color:var(--red-text)">${ic('alert', 16, 'currentColor', 2.4)}${esc(S.err)}</div>` : ''}
       <button type="submit" class="btn" style="background:var(--red);color:#fff">Log in</button>
     </form>
-    <div class="row" style="margin-top:14px;gap:10px;align-items:flex-start;background:var(--tint);border-radius:16px;padding:14px;font-size:13px;line-height:1.6">${ic('info', 18)}<div><b>Demo logins (for testing)</b><br>turkey / 1111 · rafamart / 2222<br>paravathani / 3333 · vdk / 4444</div></div>
+    <div class="muted" style="margin-top:14px;text-align:center;font-size:13px">Ask the owner for your shop's username and password.</div>
   </main>`;
 }
 
@@ -740,7 +750,7 @@ function importExcel(file) {
         const sh = String(row[cShop]).trim().toUpperCase(), name = String(row[cItem]).trim().toUpperCase();
         if (!sh && !name) return;
         const shop = SHOPS.find((s) => s.name === sh || s.name.replace(/\s/g, '') === sh.replace(/\s/g, ''));
-        const stock = parseFloat(row[cStock]); const per = parseFloat(row[cPer]);
+        const stock = String(row[cStock]).trim() === '' ? 0 : parseFloat(row[cStock]); const per = parseFloat(row[cPer]);
         if (!shop || !name || isNaN(stock)) { skipped.push(n + 2); return; }
         let i = D.items.findIndex((x) => x.name.replace(/\s/g, '') === name.replace(/\s/g, ''));
         if (i < 0) { D.items.push({ name, per: per > 0 ? per : 25 }); D.stock.push({}); i = D.items.length - 1; }
@@ -878,8 +888,9 @@ document.addEventListener('submit', (ev) => {
       if (D.logins[user]) { toast('Username ' + user + ' is taken'); return; }
       let n = SHOPS.length + 1; while (SHOPS.some((x) => x.id === 's' + n)) n++;
       const sid = 's' + n;
-      SHOPS.push({ id: sid, name, dot: DOTS[(n - 1) % DOTS.length] }); D.logins[user] = [sid, pass];
+      SHOPS.push({ id: sid, name, dot: DOTS[(n - 1) % DOTS.length] }); D.logins[user] = [sid, ''];
       Store.save(D); toast(name + ' added'); render();
+      sha256(pass).then((h) => { D.logins[user][1] = h; Store.save(D); });
     }
     if (id === 'fStockAdd') {
       const shop = S.stShop || S.shop || SHOPS[0].id, i = +f.get('item'), it = D.items[i];
@@ -893,11 +904,13 @@ document.addEventListener('submit', (ev) => {
   }
   if (id !== 'loginForm') return;
   ev.preventDefault();
-  const u = S.lu.trim().toLowerCase(), hit = D.logins[u];
-  if (hit && hit[1] === S.lp) {
-    S.shop = hit[0]; localStorage.setItem('turkeyCarpet.user', hit[0]); S.lp = ''; S.err = '';
-    toast('Logged in as ' + shopName(hit[0])); go(S.next || 'sale');
-  } else { S.err = 'Wrong username or password.'; render(); }
+  const u = S.lu.trim().toLowerCase(), hit = D.logins[u], typed = S.lp;
+  sha256(typed).then((h) => {
+    if (hit && hit[1] === h) {
+      S.shop = hit[0]; localStorage.setItem('turkeyCarpet.user', hit[0]); S.lp = ''; S.err = '';
+      toast('Logged in as ' + shopName(hit[0])); go(S.next || 'sale');
+    } else { S.err = 'Wrong username or password.'; render(); }
+  }).catch(() => { S.err = 'Login needs a secure (https) page.'; render(); });
 });
 
 render();
