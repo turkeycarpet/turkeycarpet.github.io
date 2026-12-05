@@ -34,7 +34,7 @@ body[data-theme="3"]{--page:#0E0F11;--surface:#1A1B1F;--surface2:#24262B;--pillB
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 button,input{font-family:inherit;color:inherit}
 button{cursor:pointer}
-#app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+#app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .num{font-family:'Space Grotesk',sans-serif}
 .redpage{background:var(--page) fixed}
 .redpage .card{box-shadow:var(--cardShadow)}
@@ -92,7 +92,7 @@ button{cursor:pointer}
 .muted{color:var(--muted)}
 .list-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #EEF3F8}
 .list-item:last-child{border-bottom:0}
-.nav{position:sticky;bottom:0;background:var(--navBg);border-top:1px solid #F1E6E6;border-radius:24px 24px 0 0;box-shadow:0 -6px 20px rgba(142,20,0,.06);padding:8px 8px calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);align-items:end;margin-top:auto;z-index:5}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:var(--navBg);border-top:1px solid #F1E6E6;border-radius:24px 24px 0 0;box-shadow:0 -6px 20px rgba(142,20,0,.06);padding:8px 8px calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);align-items:end;margin-top:auto;z-index:5}
 .nav button{border:0;background:transparent;padding:2px 0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;font-weight:600;color:#8A8A90}
 .nav .nav-ic{width:50px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center;transition:background .25s,color .25s}
 .nav button.on{color:var(--ink);font-weight:700}
@@ -121,6 +121,6 @@ table.x td{padding:9px 8px;border-top:1px solid #E6EEF6}
   fit(); window.addEventListener('resize', fit);
 })();
 </script>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>
