@@ -63,7 +63,7 @@ const SHORT = { s1: 'TK', s2: 'RM', s3: 'PV', s4: 'VD' };
 const shortOf = (s) => SHORT[s.id] || s.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 const S = {
   screen: 'home', view: 'all', shopSel: 's1', q: '', sort: 'az', open: {}, copen: {}, colour: '', lines: [],
-  headStyle: (location.hash.match(/head-(a|b|c)/) || [])[1] || 'a', headBg: (location.hash.match(/bg-(none|blue|red)/) || [])[1] || 'none', fShop: 'all', chartShop: 'all', fItem: 0, fq: '', shop: localStorage.getItem(PFX + 'user') || '', next: 'sale', lu: '', lp: '', showPw: false, err: '', item: 0, mode: 'out', meters: '', anim: true, spin: 0
+  headStyle: (location.hash.match(/head-(a|b|c)/) || [])[1] || 'a', headBg: (location.hash.match(/bg-(none|blue|red)/) || [])[1] || 'none', fShop: 'all', chartShop: 'all', fItem: 0, fq: '', shop: localStorage.getItem(PFX + 'user') || '', next: 'sale', lu: '', lp: '', showPw: false, err: '', item: -1, mode: 'out', meters: '', anim: true, spin: 0
 };
 
 /* ---------- helpers ---------- */
@@ -729,19 +729,19 @@ function pageHead(kind) {
   </div>`;
 }
 function saleHTML() {
-  const out = S.mode === 'out', it = D.items[S.item] || D.items[0], cs = colsOf(S.item);
-  if (cs.length && !cs.includes(S.colour)) S.colour = cs[0];
-  const tot = S.shop ? (D.stock[S.item][S.shop] || 0) : 0, cm = cs.length ? cAmt(S.item, S.colour, [S.shop]) : tot;
+  const out = S.mode === 'out', has = S.item >= 0 && !!D.items[S.item], it = has ? D.items[S.item] : null, cs = has ? colsOf(S.item) : [];
+  if (!cs.includes(S.colour)) S.colour = '';
+  const cm = has && S.colour ? cAmt(S.item, S.colour, [S.shop]) : 0;
   return `${pageHead(out ? 'out' : 'in')}
   <main style="padding:14px 14px 28px;display:flex;flex-direction:column;gap:10px">
     ${S.lines.length ? `<div class="lines"><div class="row" style="justify-content:space-between;margin-bottom:4px"><b style="font-size:14px">${out ? 'Items in this sale' : 'Items arriving'}</b><span class="muted" style="font-size:12px">${S.lines.length} added · ${r2(S.lines.reduce((a, l) => a + l.m, 0))} mtr</span></div>
       ${S.lines.map((l, k) => { const li = D.items[l.item]; return `<div class="lrow"><span class="lnum">${k + 1}</span>${l.colour ? dot(l.colour, 14) : ''}<div style="flex:1;min-width:0"><b style="font-size:14px">${esc(li.name)}${l.colour ? ' · ' + esc(l.colour) : ''}</b><div class="muted" style="font-size:11.5px">${rolls(l.m, li.per)}</div></div><b class="num" style="font-size:15px">${l.m} mtr</b><button class="icon-btn" data-act="lineDel" data-id="${k}" aria-label="Remove" style="width:32px;height:32px;background:transparent;color:var(--muted)">${ic('close', 16, 'currentColor', 2.4)}</button></div>`; }).join('')}</div>` : ''}
     ${S.lines.length ? `<div class="flbl">ITEM ${S.lines.length + 1}</div>` : ''}
     <div class="g2">
-      <div><div class="flbl">CARPET</div><button class="fsel fs2" data-act="sheet" data-id="carpet"><div style="flex:1;min-width:0;text-align:left"><b style="display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(it.name)}</b><span class="muted" style="font-size:11px">${it.per} mtr/roll</span></div>${ic('chev', 20, '#1F4FD8', 2.4)}</button></div>
-      <div><div class="flbl">COLOUR</div>${cs.length ? `<button class="fsel fs2" data-act="sheet" data-id="colour">${dot(S.colour, 22)}<div style="flex:1;min-width:0;text-align:left"><b style="display:block;font-size:16px">${esc(S.colour)}</b><span class="muted" style="font-size:11px">${cm} mtr</span></div>${ic('chev', 20, '#1F4FD8', 2.4)}</button>` : `<div class="fsel fs2 muted" style="font-size:13px">No colours</div>`}</div>
+      <div><div class="flbl">CARPET</div><button class="fsel fs2${has ? '' : ' empty'}" data-act="sheet" data-id="carpet"><div style="flex:1;min-width:0;text-align:left">${has ? `<b style="display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(it.name)}</b><span class="muted" style="font-size:11px">${it.per} mtr/roll</span>` : `<b style="font-size:15px;color:#1F4FD8">Select carpet</b>`}</div>${ic('chev', 20, '#1F4FD8', 2.4)}</button></div>
+      <div><div class="flbl">COLOUR</div>${!has ? `<div class="fsel fs2 muted" style="font-size:14px;opacity:.6">Select colour</div>` : cs.length ? `<button class="fsel fs2${S.colour ? '' : ' empty'}" data-act="sheet" data-id="colour">${S.colour ? dot(S.colour, 22) + `<div style="flex:1;min-width:0;text-align:left"><b style="display:block;font-size:16px">${esc(S.colour)}</b><span class="muted" style="font-size:11px">${cm} mtr</span></div>` : `<b style="flex:1;text-align:left;font-size:15px;color:#1F4FD8">Select colour</b>`}${ic('chev', 20, '#1F4FD8', 2.4)}</button>` : `<div class="fsel fs2 muted" style="font-size:13px">No colours</div>`}</div>
     </div>
-    <div class="g2" style="grid-template-columns:1.35fr 1fr;align-items:end">
+    <div class="g2" style="align-items:end">
       <div><label for="meters" class="flbl">${out ? 'METRES SOLD' : 'METRES RECEIVED'}</label><div id="mbox" class="mbox"><input id="meters" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0" value="${esc(S.meters)}" autocomplete="off"><span>mtr</span></div></div>
       <button class="addline" data-act="lineAdd">${ic('plus', 20, 'currentColor', 2.6)}<span>Add another<br>item</span></button>
     </div>
@@ -763,18 +763,20 @@ function sheetHTML() {
 function calcState() {
   const it = D.items[S.item], out = S.mode === 'out';
   const n = Math.max(0, parseFloat(S.meters) || 0);
-  const cs = colsOf(S.item), col = cs.length ? (cs.includes(S.colour) ? S.colour : cs[0]) : '';
+  if (!it) return { it: null, out, n, now: 0, after: 0, col: '', over: false, ready: false };
+  const cs = colsOf(S.item), col = cs.includes(S.colour) ? S.colour : '';
+  if (cs.length && !col) return { it, out, n, now: 0, after: 0, col: '', over: false, ready: false };
   const pend = r2(S.lines.filter((l) => l.item === S.item && (l.colour || '') === col).reduce((a, l) => a + l.m, 0));
   const now = r2((S.shop ? (col ? cAmt(S.item, col, [S.shop]) : D.stock[S.item][S.shop] || 0) : 0) + (out ? -pend : pend));
   const after = out ? r2(now - n) : r2(now + n);
-  return { it, out, n, now, after, col, over: out && n > now };
+  return { it, out, n, now, after, col, over: out && n > now, ready: true };
 }
 function updateCalc() {
   const c = calcState(), el = $('#calc'); if (!el) return;
-  el.innerHTML = c.over ? `<div class="cline bad">${ic('alert', 16, 'currentColor', 2.4)}More than the stock (${c.now} mtr)</div>`
+  el.innerHTML = !c.ready ? (c.n > 0 ? `<div class="cline bad">${ic('alert', 16, 'currentColor', 2.4)}Select carpet and colour</div>` : '') : c.over ? `<div class="cline bad">${ic('alert', 16, 'currentColor', 2.4)}More than the stock (${c.now} mtr)</div>`
     : c.n > 0 ? `<div class="cline ok"><b>= ${rolls(c.n, c.it.per)}</b><span>${c.out ? r2(c.after) + ' mtr left' : 'new total ' + r2(c.after) + ' mtr'}</span></div>`
     : '';
-  const cnt = S.lines.length + (c.n > 0 ? 1 : 0), ok = S.shop && cnt > 0 && !c.over;
+  const cnt = S.lines.length + (c.n > 0 && c.ready ? 1 : 0), ok = S.shop && cnt > 0 && !c.over && !(c.n > 0 && !c.ready);
   $('#saveBtn').style.opacity = ok ? 1 : 0.45;
   $('#saveBtn').innerHTML = ic('check', 22, 'currentColor', 2.8) + (c.out ? 'Save Sale' : 'Save Stock In') + (cnt > 1 ? ' · ' + cnt + ' items' : '');
   $('#mbox').classList.toggle('bad', c.over);
@@ -1155,11 +1157,11 @@ document.addEventListener('click', (ev) => {
     case 'noop': toast('Malayalam is coming soon'); break;
     case 'fShop': S.fShop = id; S.anim = true; render(); break;
     case 'fItem': S.fItem = +id; S.anim = true; render(); break;
-    case 'sale': if (S.mode !== 'out') S.lines = []; S.mode = 'out'; S.meters = ''; S.sheet = null; if (S.shop) go('sale'); else { S.next = 'sale'; S.err = ''; go('login'); } break;
-    case 'stockin': if (S.mode !== 'in') S.lines = []; S.mode = 'in'; S.meters = ''; S.sheet = null; if (S.shop) go('sale'); else { S.next = 'sale'; S.err = ''; go('login'); } break;
+    case 'sale': if (S.mode !== 'out') { S.lines = []; } if (!S.lines.length && (S.screen !== 'sale' || S.mode !== 'out')) { S.item = -1; S.colour = ''; } S.mode = 'out'; S.meters = ''; S.sheet = null; if (S.shop) go('sale'); else { S.next = 'sale'; S.err = ''; go('login'); } break;
+    case 'stockin': if (S.mode !== 'in') { S.lines = []; } if (!S.lines.length && (S.screen !== 'sale' || S.mode !== 'in')) { S.item = -1; S.colour = ''; } S.mode = 'in'; S.meters = ''; S.sheet = null; if (S.shop) go('sale'); else { S.next = 'sale'; S.err = ''; go('login'); } break;
     case 'sheet': S.sheet = id; render(); break;
-    case 'lineAdd': { const c = calcState(); if (c.n <= 0) { toast('Enter the metres first'); $('#meters').focus(); break; } if (c.over) break;
-      S.lines.push({ item: S.item, colour: c.col, m: c.n }); S.meters = ''; toast('Item ' + S.lines.length + ' added. Choose the next carpet.'); S.sheet = 'carpet'; render(); break; }
+    case 'lineAdd': { const c = calcState(); if (!c.ready) { toast('Select carpet and colour first'); break; } if (c.n <= 0) { toast('Enter the metres first'); $('#meters').focus(); break; } if (c.over) break;
+      S.lines.push({ item: S.item, colour: c.col, m: c.n }); S.meters = ''; S.item = -1; S.colour = ''; toast('Item ' + S.lines.length + ' added. Select the next carpet.'); render(); window.scrollTo(0, 0); break; }
     case 'lineDel': S.lines.splice(+id, 1); render(); break;
     case 'sheetClose': S.sheet = null; render(); break;
     case 'pickSheet': if (S.sheet === 'carpet') { S.item = +id; S.colour = ''; S.sheet = colsOf(S.item).length ? 'colour' : null; } else { S.colour = id; S.sheet = null; } render(); if (!S.sheet) { const f = $('#meters'); if (f) f.focus(); } break;
@@ -1189,6 +1191,7 @@ document.addEventListener('click', (ev) => {
       const c = calcState();
       if (!S.shop) { toast('Choose your shop first'); break; }
       if (c.over) break;
+      if (c.n > 0 && !c.ready) { toast('Select carpet and colour'); break; }
       const all = S.lines.slice(); if (c.n > 0) all.push({ item: S.item, colour: c.col, m: c.n });
       if (!all.length) { toast('Enter the metres'); break; }
       if (b.disabled) break;
@@ -1202,8 +1205,8 @@ document.addEventListener('click', (ev) => {
             applySnap(j); done++;
             S.lines = S.lines.filter((x) => x !== l);
           }
-          toast(all.length > 1 ? 'Saved ' + all.length + ' items · ' + r2(all.reduce((a, l) => a + l.m, 0)) + ' mtr' : 'Saved. ' + c.it.name + (c.col ? ' ' + c.col : '') + ' is now ' + rolls(c.col ? cAmt(S.item, c.col, [S.shop]) : D.stock[S.item][S.shop] || 0, c.it.per));
-          S.lines = []; S.meters = ''; render();
+          toast(all.length > 1 ? 'Saved ' + all.length + ' items · ' + r2(all.reduce((a, l) => a + l.m, 0)) + ' mtr' : 'Saved. ' + D.items[all[0].item].name + (all[0].colour ? ' ' + all[0].colour : '') + ' · ' + all[0].m + ' mtr');
+          S.lines = []; S.meters = ''; S.item = -1; S.colour = ''; render();
         } catch (e) {
           S.meters = done === all.length - 1 && c.n > 0 ? S.meters : S.meters; render();
           toast((/fetch|network|json/i.test(e.message) ? 'No internet. ' : e.message + '. ') + done + ' of ' + all.length + ' saved. Tap Save again for the rest.');
