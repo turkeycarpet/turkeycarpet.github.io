@@ -182,8 +182,28 @@ function itemIdxByName(n, per) {
   if (i < 0) { D.items.push({ name: n, per: per || 25 }); D.stock.push({}); i = D.items.length - 1; } else if (per) D.items[i].per = per;
   return i;
 }
+/* Colours without a script update: rows named "ITEM - COLOUR" in the sheet (e.g. "MARWA - RED") */
+const SEP = ' - ';
+const capW = (c) => String(c).toLowerCase().replace(/(^|\s)\S/g, (x) => x.toUpperCase());
+function decodeColours(j) {
+  if (j.colours || !(j.items || []).some((x) => x.name.includes(SEP))) return j;
+  const items = [], stock = {}, colours = {}, cstock = {};
+  j.items.forEach((x) => {
+    const k = x.name.indexOf(SEP), base = k < 0 ? x.name : x.name.slice(0, k).trim(), col = k < 0 ? '' : capW(x.name.slice(k + SEP.length).trim());
+    if (!items.some((y) => y.name === base)) items.push({ name: base, per: x.per });
+    const src = (j.stock || {})[x.name] || {};
+    stock[base] = stock[base] || {};
+    Object.keys(src).forEach((sn) => { stock[base][sn] = r2((stock[base][sn] || 0) + (Number(src[sn]) || 0)); });
+    if (col) { (colours[base] = colours[base] || []).includes(col) || colours[base].push(col); cstock[base] = cstock[base] || {}; cstock[base][col] = Object.assign({}, src); }
+  });
+  const out = Object.assign({}, j, { items, stock, colours, cstock, enc: true });
+  if (j.entries) out.entries = j.entries.map((e) => { const k = String(e.item).indexOf(SEP); return k < 0 ? e : Object.assign({}, e, { item: e.item.slice(0, k).trim(), colour: capW(e.item.slice(k + SEP.length).trim()) }); });
+  return out;
+}
+const itemKey = (name, colour) => (D.enc && colour ? name + SEP + String(colour).toUpperCase() : name);
 function applySnap(j) {
   if (!j || !j.ok) return;
+  j = decodeColours(j); D.enc = !!j.enc;
   if (ONLY) { j.shops = [ONLY]; const st = {}; Object.keys(j.stock || {}).forEach((k) => { st[k] = {}; st[k][ONLY] = (j.stock[k] || {})[ONLY] || 0; }); j.stock = st; }
   (j.shops || []).forEach(shopIdByName);
   (j.items || []).forEach((x) => itemIdxByName(x.name, x.per));
@@ -1190,7 +1210,7 @@ document.addEventListener('click', (ev) => {
       if (c.over) break;
       if (b.disabled) break;
       b.disabled = true; b.style.opacity = '.6'; toast('Saving…');
-      Cloud.post({ action: 'entry', item: c.it.name, colour: c.col, m: c.n, type: S.mode }).then((j) => {
+      Cloud.post({ action: 'entry', item: itemKey(c.it.name, c.col), colour: c.col, m: c.n, type: S.mode }).then((j) => {
         applySnap(j);
         toast('Saved. ' + c.it.name + (c.col ? ' ' + c.col : '') + ' in ' + shopName(S.shop) + ' is now ' + rolls(c.col ? cAmt(S.item, c.col, [S.shop]) : D.stock[S.item][S.shop] || 0, c.it.per));
         S.meters = ''; render();
@@ -1256,7 +1276,7 @@ document.addEventListener('submit', (ev) => {
       if (shop !== S.shop) { toast('You are logged in as ' + shopName(S.shop) + '. Log in as ' + shopName(shop) + ' to add its stock.'); return; }
       toast('Saving…');
       const colour = f.get('colour') || '';
-      Cloud.post({ action: 'entry', item: it.name, colour, m, type: 'in' }).then((j) => {
+      Cloud.post({ action: 'entry', item: itemKey(it.name, colour), colour, m, type: 'in' }).then((j) => {
         applySnap(j); toast('Added ' + rolls(m, it.per) + ' of ' + it.name + ' to ' + shopName(shop) + '. Now ' + rolls(D.stock[i][shop] || 0, it.per)); render();
       }).catch((e) => toast(/fetch|network|json/i.test(e.message) ? 'No internet. Not saved.' : e.message));
     }
@@ -1277,7 +1297,7 @@ document.addEventListener('submit', (ev) => {
           const [i, c] = jobs[k], now = r2(c ? cAmt(i, c, [S.shop]) : D.stock[i][S.shop] || 0), diff = r2(target - now);
           btn.textContent = 'Saving ' + (k + 1) + ' / ' + jobs.length + '…';
           if (!diff) continue;
-          const j = await Cloud.post({ action: 'entry', item: D.items[i].name, colour: c, m: Math.abs(diff), type: diff > 0 ? 'in' : 'out' });
+          const j = await Cloud.post({ action: 'entry', item: itemKey(D.items[i].name, c), colour: c, m: Math.abs(diff), type: diff > 0 ? 'in' : 'out' });
           applySnap(j); done++;
         }
         toast('Done. Every ' + (D.cols ? 'colour of every carpet' : 'carpet') + ' in ' + shopName(S.shop) + ' is now ' + target + ' m'); render();
