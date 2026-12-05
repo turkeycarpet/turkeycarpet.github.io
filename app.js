@@ -54,7 +54,7 @@ if (!D.logins || D.loginsVer !== 2) {
 }
 // ---- carpet mat-roll icons ----
 function _sh(hex,f){const n=parseInt(hex.slice(1),16);let r=(n>>16)&255,g=(n>>8)&255,b=n&255;return 'rgb('+Math.min(255,Math.round(r*f))+','+Math.min(255,Math.round(g*f))+','+Math.min(255,Math.round(b*f))+')'}
-function matRoll(hex,f,sc){sc=sc||1;const W=13,H=Math.max(9,Math.round(30*f)),c=W/2,id='m'+Math.random().toString(36).slice(2,7);
+function matRoll(hex,f,sc){sc=sc||1;const W=13,H=Math.max(8,Math.round(24*f)),c=W/2,id='m'+Math.random().toString(36).slice(2,7);
  const E=1.6;let s='<svg width="'+(W*sc)+'" height="'+((H+E*2)*sc)+'" viewBox="0 -'+E+' '+W+' '+(H+E*2)+'" style="flex:none"><defs><linearGradient id="'+id+'" x1="0" x2="1"><stop offset="0" stop-color="'+_sh(hex,.8)+'"/><stop offset=".5" stop-color="'+_sh(hex,1.12)+'"/><stop offset="1" stop-color="'+_sh(hex,.78)+'"/></linearGradient><linearGradient id="'+id+'c" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset=".18" stop-color="#000" stop-opacity=".12"/><stop offset=".38" stop-color="#fff" stop-opacity=".35"/><stop offset=".55" stop-color="#fff" stop-opacity=".05"/><stop offset=".85" stop-color="#000" stop-opacity=".25"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient><clipPath id="'+id+'k"><path d="M0 0 A'+c+' '+E+' 0 0 0 '+W+' 0 V'+H+' A'+c+' '+E+' 0 0 1 0 '+H+'Z"/></clipPath></defs><g clip-path="url(#'+id+'k)"><rect x="0" y="-2" width="'+W+'" height="'+(H+4)+'" fill="'+'#F1E6CF'+'"/>';
  s+='<rect x="0" y="0" width="'+W+'" height="'+H+'" rx="1.2" fill="'+_sh(hex,.75)+'"/><rect x=".9" y=".9" width="'+(W-1.8)+'" height="'+(H-1.8)+'" rx=".6" fill="'+'#F1E6CF'+'"/>';
  if(H>=20){const bt=H-6.2;
