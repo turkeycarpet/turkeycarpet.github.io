@@ -884,7 +884,7 @@ function shopsHTML() {
   <header class="dark">
     <div class="row" style="gap:12px">
       <button class="icon-btn back" data-act="home" aria-label="Back">${ic('back', 20, 'currentColor', 2.2)}</button>
-      <div style="flex:1"><div class="eyebrow">TURKEY CARPET</div><h1 class="h1">Shops</h1><div class="hero-sub">${SHOPS.length} shops · stock in each</div></div>
+      <div style="flex:1"><div class="eyebrow">TURKEY CARPET</div><h1 class="h1">Shops</h1><div class="hero-sub">${SHOPS.length} shops · add new below</div></div>
     </div>
   </header>
   <main style="padding:14px;display:flex;flex-direction:column;gap:12px">
@@ -900,6 +900,13 @@ function shopsHTML() {
         <b style="flex:1;font-size:14px">${esc(it.name)}</b>
         <span style="text-align:right"><b style="display:block;font-size:13px;color:${low ? '#E30613' : 'var(--ink)'}">${rolls(m, it.per)}</b><span class="muted" style="font-size:11px">${m} m</span></span></div>`; }).join('')}
     </div>
+    <form id="fShopAdd" class="card" style="display:flex;flex-direction:column;gap:12px">
+      <b style="font-size:16px">${ic('plus', 16, 'currentColor', 2.6)} Add shop</b>
+      <label style="${lbl}">Shop name<input name="name" required autocapitalize="characters" placeholder="e.g. KODENCHERI" style="${field}"></label>
+      <label style="${lbl}">Login username<input name="user" required autocapitalize="none" placeholder="e.g. kodencheri" style="${field}"></label>
+      <label style="${lbl}">Login password<input name="pass" required placeholder="At least 4 characters" minlength="4" style="${field}"></label>
+      <button class="btn" type="submit" style="background:var(--red);color:#fff">${ic('plus', 18, 'currentColor', 2.6)}Add shop</button>
+    </form>
   </main>`;
 }
 
