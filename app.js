@@ -1,0 +1,904 @@
+/* Turkey Carpet – Carpet Updates
+   Data is kept on this device for now (localStorage).
+   All reads/writes go through `Store`, so it can be switched to Google Sheets later. */
+
+const DEFAULT_SHOPS = [
+  { id: 's1', name: 'TURKEY', dot: '#0B0B0C' },
+  { id: 's2', name: 'RAFA MART', dot: '#E30613' },
+  { id: 's3', name: 'PARAVATHANI', dot: '#9FD3FF' },
+  { id: 's4', name: 'VDK GODOWN', dot: '#4A9BE0' }
+];
+const DEFAULT_ITEMS = [
+  { name: 'AQSA', per: 25 }, { name: 'ROYAL', per: 25 }, { name: 'GALAXY', per: 25 }, { name: 'AZADI', per: 25 },
+  { name: 'MADHEENA', per: 25 }, { name: 'MECCA', per: 25 }, { name: 'MARWA', per: 20 },
+  { name: 'INDIAN 550', per: 30 }, { name: 'INDIAN 850', per: 30 }
+];
+const SAMPLE_STOCK = [
+  [150, 65, 40, 300], [75, 50, 20, 250], [100, 30, 45, 175], [60, 25, 10, 200], [125, 70, 55, 275],
+  [150, 85, 35, 325], [80, 35, 15, 160], [90, 45, 0, 240], [60, 30, 20, 180]
+];
+
+/* ---------- Store (swap this for Google Sheets later) ---------- */
+const KEY = 'turkeyCarpet.v1';
+const Store = {
+  load() {
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY));
+      if (d && d.items && d.stock) return d;
+    } catch (e) {}
+    return {
+      sample: true,
+      items: DEFAULT_ITEMS.map((x) => ({ ...x })),
+      stock: SAMPLE_STOCK.map((r) => ({ s1: r[0], s2: r[1], s3: r[2], s4: r[3] })),
+      entries: [],
+      updatedAt: Date.now()
+    };
+  },
+  save(d) {
+    d.updatedAt = Date.now();
+    try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
+  }
+};
+
+let D = Store.load();
+const DOTS = ['#0B0B0C', '#E30613', '#9FD3FF', '#4A9BE0', '#8E1400', '#79BFFF', '#55555A'];
+if (!D.shops) D.shops = DEFAULT_SHOPS.map((x) => ({ ...x }));
+if (!D.logins) D.logins = { turkey: ['s1', '1111'], rafamart: ['s2', '2222'], paravathani: ['s3', '3333'], vdk: ['s4', '4444'] };
+if (!D.lang) D.lang = 'en';
+let SHOPS = D.shops;
+const SHORT = { s1: 'TK', s2: 'RM', s3: 'PV', s4: 'VD' };
+const shortOf = (s) => SHORT[s.id] || s.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+const S = {
+  screen: 'home', view: 'all', shopSel: 's1', q: '', sort: 'az', open: {},
+  headStyle: (location.hash.match(/head-(a|b|c)/) || [])[1] || 'a', headBg: (location.hash.match(/bg-(none|blue|red)/) || [])[1] || 'none', fShop: 'all', chartShop: 'all', fItem: 0, fq: '', shop: localStorage.getItem('turkeyCarpet.user') || '', next: 'sale', lu: '', lp: '', showPw: false, err: '', item: 0, mode: 'out', meters: '', anim: true, spin: 0
+};
+
+/* ---------- helpers ---------- */
+const $ = (sel) => document.querySelector(sel);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const shopName = (id) => (SHOPS.find((s) => s.id === id) || {}).name || '';
+const r2 = (n) => Math.round(n * 100) / 100;
+const split = (m, per) => { const r = Math.floor(m / per + 1e-9); return { r, x: r2(m - r * per) }; };
+const rolls = (m, per) => {
+  if (m <= 0) return 'Out of stock';
+  const { r, x } = split(m, per);
+  if (r === 0) return x + ' m';
+  return r + (r === 1 ? ' roll' : ' rolls') + (x ? ' + ' + x + ' m' : '');
+};
+const MONO = { MADHEENA: 'MD', MARWA: 'MW' };
+const mono = (n) => MONO[n] || (n.indexOf(' ') > 0 ? n.split(' ')[1] : n.slice(0, 2));
+const fmtTime = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const isToday = (t) => new Date(t).toDateString() === new Date().toDateString();
+const totalOf = (i) => (S.view === 'all' ? SHOPS.reduce((a, s) => a + (D.stock[i][s.id] || 0), 0) : D.stock[i][S.shopSel] || 0);
+const isLow = (i) => totalOf(i) < D.items[i].per * 2;
+
+const I = {
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/>',
+  refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+  layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+  store: '<path d="M3 9l2-5h14l2 5"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/>',
+  alert: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  az: '<path d="M7 4v16M3 16l4 4 4-4M14 6h7M14 12h5M14 18h3"/>',
+  bars: '<path d="M4 20V10M10 20V4M16 20v-8M2 20h20"/>',
+  ruler: '<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>',
+  roll: '<circle cx="7" cy="12" r="4"/><circle cx="7" cy="12" r="1.4"/><path d="M7 8h13v8H7"/>',
+  scissors: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 8.5L20 20M8.5 15.5L20 4"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+  chev: '<path d="M6 9l6 6 6-6"/>',
+  back: '<path d="M15 18l-6-6 6-6"/>',
+  receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
+  file: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 13l6 6M15 13l-6 6"/>',
+  home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+  down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+  up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  dl: '<path d="M12 4v12M6 10l6 6 6-6M4 20h16"/>',
+  ul: '<path d="M12 20V8M6 14l6-6 6 6M4 4h16"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h.01M12 11h.01M15 11h.01M9 15h.01M12 15h.01M15 15h.01"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
+  save: '<path d="M5 12l5 5L20 7"/>',
+  pie: '<path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M21 12a9 9 0 0 0-9-9"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/>',
+  chevR: '<path d="M9 6l6 6-6 6"/>',
+  box: '<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/>'
+};
+const ic = (name, size = 18, stroke = 'currentColor', w = 2, extra = '') =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${I[name]}</svg>`;
+
+function toast(msg) {
+  const old = $('.toast'); if (old) old.remove();
+  const t = document.createElement('div');
+  t.className = 'toast'; t.setAttribute('role', 'status');
+  t.innerHTML = ic('check', 20, '#9FD3FF') + '<span>' + esc(msg) + '</span>';
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2600);
+}
+
+/* ---------- animation after render ---------- */
+function animateIn() {
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    document.querySelectorAll('[data-w]').forEach((el) => { el.style.width = el.dataset.w; });
+    document.querySelectorAll('[data-da]').forEach((el) => { el.style.strokeDasharray = el.dataset.da; });
+  }));
+  document.querySelectorAll('[data-count]').forEach((el) => {
+    const target = parseFloat(el.dataset.count) || 0;
+    if (!S.anim) { el.textContent = target; return; }
+    const start = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / 800), e = 1 - Math.pow(1 - t, 3);
+      el.textContent = Math.round(target * e);
+      if (t < 1) requestAnimationFrame(step); else el.textContent = target;
+    };
+    requestAnimationFrame(step);
+  });
+}
+
+function go(screen) { S.screen = screen; S.anim = true; render(); window.scrollTo(0, 0); }
+
+/* ---------- HOME ---------- */
+function homeHTML() {
+  return `
+  <div style="padding:12px 14px 0;display:flex;flex-direction:column;gap:12px">
+    <div class="row" style="justify-content:space-between;background:var(--head);border-radius:22px;padding:8px 10px 8px 14px;box-shadow:0 6px 18px var(--shadow);border:1px solid var(--headBd)">
+      <img src="logo-wide.png" alt="Turkey Carpet Centre" style="height:32px;width:auto;max-width:56%;object-fit:contain;display:block">
+      <div class="row" style="gap:8px">
+        <button class="icon-btn" data-act="find" aria-label="Find stock" style="width:40px;height:40px;background:var(--searchBtn);border:1px solid var(--pillBd);color:#15161A">${ic('search', 18, 'currentColor', 2.2)}</button>
+        <button data-act="sale" style="height:40px;border:0;border-radius:20px;background:var(--red);color:#fff;padding:0 14px;display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700">${ic('plus', 16, 'currentColor', 2.6)}Sale</button>
+      </div>
+    </div>
+    <div style="position:relative;height:170px;border-radius:22px;overflow:hidden;box-shadow:0 16px 36px rgba(11,11,12,.18)">
+      <img src="hero.jpg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 60%;animation:heroZoom 1.4s ease both">
+      <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,11,12,0) 25%,rgba(11,11,12,.85) 100%)"></div>
+      <div style="position:absolute;left:16px;right:16px;bottom:16px;color:#fff;display:flex;justify-content:space-between;align-items:flex-end;gap:10px">
+        <div style="min-width:0">
+          <div style="display:inline-flex;align-items:center;gap:7px;background:rgba(11,11,12,.55);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:600">
+            <span style="width:8px;height:8px;border-radius:4px;background:var(--red);animation:pulse 1.4s infinite"></span>Live · Updated ${fmtTime(D.updatedAt)}
+          </div>
+          <h1 class="num" style="margin:8px 0 0;font-size:clamp(22px,7vw,26px);line-height:1.05;white-space:nowrap">Carpet Updates</h1>
+        </div>
+        <button class="icon-btn" data-act="refresh" aria-label="Refresh" style="flex:none;width:40px;height:40px;border-radius:20px;background:#fff;color:#0B0B0C">${ic('refresh', 18, 'currentColor', 2.2, `style="transform:rotate(${S.spin}deg);transition:transform .7s ease"`)}</button>
+      </div>
+    </div>
+  </div>
+
+  <main style="padding:12px 14px 22px;display:flex;flex-direction:column;gap:12px">
+    <section style="background:var(--section);border:1.5px solid var(--sectionBd);border-radius:24px;padding:4px 12px 14px;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 20px var(--shadow)">
+    ${stockHead()}
+    <div id="cards" style="display:flex;flex-direction:column;gap:12px"></div>
+    </section>
+
+    <h2 class="num" style="margin:10px 4px 0;font-size:18px">Quick Access</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      ${tile('today', 'Today Sale', 'Sales & stock in today', 'receipt', 'var(--mono)', '#fff', 'rgba(159,211,255,.16)', '#9FD3FF')}
+      ${tile('sale', 'Add Sale', 'Sale or stock in', 'plus', 'var(--red)', '#fff', 'rgba(255,255,255,.18)', '#fff')}
+      ${tile('viewShop', 'Shop-wise Stock', SHOPS.length + ' shops', 'store', 'var(--blue)', '#0B0B0C', 'rgba(255,255,255,.55)', '#0B0B0C')}
+      ${tile('excel', 'Excel', 'Upload / download', 'file', 'var(--surface)', 'var(--ink)', 'var(--surface2)', 'currentColor', 'border:1.5px solid var(--pillBd);')}
+    </div>
+  </main>`;
+}
+function tile(act, title, sub, icon, bg, fg, iconBg, iconFg, extra = '') {
+  return `<button data-act="${act}" data-scroll="1" style="${extra}border-radius:20px;background:${bg};color:${fg};padding:13px;text-align:left;display:flex;flex-direction:column;gap:10px;min-height:96px;${extra ? '' : 'border:0;'}">
+    <span style="width:36px;height:36px;border-radius:11px;background:${iconBg};display:flex;align-items:center;justify-content:center">${ic(icon, 19, iconFg)}</span>
+    <span><b style="display:block;font-size:14px">${title}</b><span style="display:block;font-size:12px;margin-top:3px;opacity:.85">${sub}</span></span></button>`;
+}
+const PIE = ['#E30613', '#0B0B0C', '#79BFFF', '#8E1400', '#4A9BE0', '#F2727A', '#55555A', '#9FD3FF', '#B80D0A', '#2C5E8C', '#C9E6FF', '#2B2B2E'];
+function chartHTML() {
+  const shop = S.chartShop;
+  const vals = D.items.map((it, i) => ({ i, name: it.name, per: it.per, m: shop === 'all' ? SHOPS.reduce((a, s) => a + (D.stock[i][s.id] || 0), 0) : D.stock[i][shop] || 0 }))
+    .filter((x) => x.m > 0).sort((a, b) => b.m - a.m);
+  const total = r2(vals.reduce((a, x) => a + x.m, 0));
+  const shown = $('#shown'); if (shown) shown.textContent = vals.length + ' items';
+  const chips = `<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px">${[{ id: 'all', name: 'All shops', dot: '#E30613' }].concat(SHOPS).map((s) => {
+        const on = S.chartShop === s.id;
+        return `<button class="chip" data-act="chartShop" data-id="${s.id}" style="flex:none;border-color:${on ? 'var(--ink)' : 'var(--line)'};background:${on ? 'var(--ink)' : '#fff'};color:${on ? '#fff' : 'var(--ink)'};border-radius:999px;padding:9px 13px"><span style="width:9px;height:9px;border-radius:5px;background:${s.dot};flex:none;box-shadow:0 0 0 1.5px #fff"></span>${esc(s.name)}</button>`;
+      }).join('')}</div>`;
+  if (!total) return `<div class="card" style="display:flex;flex-direction:column;gap:16px">${chips}<div class="muted" style="text-align:center;padding:20px">No stock in ${esc(shopName(shop) || 'any shop')}.</div></div>`;
+  const R = 82, C = 2 * Math.PI * R;
+  let off = 0;
+  const arcs = vals.map((x, k) => {
+    const len = (x.m / total) * C, gap = vals.length > 1 ? 2 : 0;
+    const a = `<circle cx="110" cy="110" r="${R}" fill="none" stroke="${PIE[k % PIE.length]}" stroke-width="30" data-da="${Math.max(0, len - gap).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" style="stroke-dasharray:0 ${C.toFixed(2)};transition:stroke-dasharray .9s ease ${k * 70}ms"></circle>`;
+    off += len; return a;
+  }).join('');
+  return `<div class="card fade" style="display:flex;flex-direction:column;gap:16px">
+    <div class="row" style="justify-content:space-between"><b style="font-size:16px">${shop === 'all' ? 'All ' + SHOPS.length + ' shops' : esc(shopName(shop))}</b><span class="muted" style="font-size:12px">metres by carpet</span></div>
+    ${chips}
+    <div style="position:relative;width:220px;height:220px;margin:0 auto">
+      <svg viewBox="0 0 220 220" width="220" height="220" role="img" aria-label="Stock share by carpet" style="transform:rotate(-90deg)">
+        <circle cx="110" cy="110" r="${R}" fill="none" stroke="#F2E4E4" stroke-width="30"></circle>${arcs}</svg>
+      <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
+        <span class="num" style="font-size:34px;font-weight:700;line-height:1" data-count="${Math.round(total)}">${Math.round(total)}</span>
+        <span class="muted" style="font-size:13px;margin-top:4px">metres in stock</span>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column">${vals.map((x, k) => `
+      <button data-act="openFind" data-id="${x.i}" class="list-item" style="width:100%;border:0;border-bottom:1px solid #EEF3F8;background:transparent;text-align:left;padding:10px 0">
+        <span style="width:12px;height:12px;border-radius:4px;background:${PIE[k % PIE.length]};flex:none"></span>
+        <b style="flex:1;font-size:14px">${esc(x.name)}</b>
+        <span class="muted" style="font-size:12px">${rolls(x.m, x.per)}</span>
+        <span class="num" style="min-width:62px;text-align:right;font-size:15px;font-weight:700">${r2(x.m)} m</span>
+        <span style="min-width:40px;text-align:right;font-size:12px;font-weight:700;color:var(--red-text)">${Math.round((x.m / total) * 100)}%</span>
+      </button>`).join('')}</div>
+  </div>`;
+}
+/* ---------- Current Stock header (variants) ---------- */
+function stockHead() {
+  const v = S.headStyle;
+  const sub = S.view === 'all' ? 'All ' + SHOPS.length + ' shops together' : S.view === 'chart' ? 'Stock share by carpet' : esc(shopName(S.shopSel)) + ' only';
+  const views = [['viewAll', 'all', 'All Shops', 'grid'], ['viewShop', 'shop', 'Shop-wise', 'store'], ['viewChart', 'chart', 'Chart', 'pie']];
+  const sorts = [['az', 'A–Z', 'az'], ['most', 'Most', 'bars'], ['low', 'Low first', 'alert']];
+  const shopChips = (onBg, offBg, offBd) => S.view === 'shop' ? `<div id="shopRow" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none">${SHOPS.map((s) => {
+    const on = S.shopSel === s.id;
+    return `<button class="chip" data-act="pickShopView" data-id="${s.id}" style="flex:none;border-radius:999px;padding:9px 13px;border-color:${on ? onBg : offBd};background:${on ? onBg : offBg};color:${on ? 'var(--chipOnText)' : 'var(--ink)'}"><span style="width:10px;height:10px;border-radius:5px;background:${s.dot};flex:none;box-shadow:0 0 0 1.5px #fff"></span>${s.name}</button>`;
+  }).join('')}</div>` : '';
+  const search = (bg, radius, extra = '') => `<label class="row" style="gap:8px;background:${bg};color:var(--ink);border-radius:${radius};padding:0 6px 0 14px;${extra}">
+      ${ic('search', 18, '#E30613', 2.2)}<span class="sr">Search carpet</span>
+      <input id="q" type="search" placeholder="Search carpet…" value="${esc(S.q)}" style="flex:1;min-width:0;border:0;outline:none;background:transparent;padding:10px 0;font-size:16px"></label>`;
+
+  if (v === 'a') {
+    const bgMode = S.headBg, pill = bgMode === 'red' ? '#FFF1F1' : 'var(--surface)', pillBd = bgMode === 'red' ? '#FFE1E2' : bgMode === 'blue' ? '#fff' : 'var(--pillBd)';
+    const cardBg = bgMode === 'blue' ? 'background:#EAF5FF;box-shadow:none;border:1.5px solid #D6E7F7' : bgMode === 'none' ? 'background:transparent;box-shadow:none;padding:16px 4px 4px' : '';
+    return `<div class="card" style="margin-top:4px;border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:11px;box-shadow:0 10px 26px rgba(142,20,0,.10);${cardBg}">
+      <div class="row" style="gap:12px">
+        <span style="width:38px;height:38px;flex:none;border-radius:13px;background:var(--iconGrad);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 14px var(--selShadow)">${ic('roll', 20, '#fff', 2)}</span>
+        <div style="flex:1;min-width:0"><h2 class="num" style="margin:0;font-size:18px;white-space:nowrap">Current Stock</h2><div class="muted" style="font-size:12px">${sub}</div></div>
+        <span id="shown" style="font-size:11px;font-weight:700;background:var(--tag);color:var(--tagText);border-radius:999px;padding:5px 9px"></span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">${views.map(([act, id, label, icon]) => {
+        const on = S.view === id;
+        return `<button data-act="${act}" style="border:0;border-radius:14px;padding:8px 4px;background:${on ? 'var(--sel)' : pill};color:${on ? '#fff' : 'var(--ink)'};display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;font-weight:700;border:1px solid ${on ? 'transparent' : 'var(--pillBd)'};box-shadow:${on ? '0 5px 12px var(--selShadow)' : 'none'};transition:background .2s">${ic(icon, 17, 'currentColor', 2.1)}${label}</button>`;
+      }).join('')}</div>
+      ${shopChips('var(--chipOn)', bgMode === 'red' ? '#FFF6F6' : 'var(--surface)', pillBd)}
+      ${S.view === 'chart' ? '' : search(bgMode === 'red' ? '#FFF6F6' : 'var(--surface)', '999px', 'border:1.5px solid ' + pillBd) + `
+      <div class="row" style="gap:6px">${sorts.map(([id, label, icon]) => {
+        const on = S.sort === id;
+        return `<button data-act="sort" data-id="${id}" style="flex:1;border:0;border-radius:999px;padding:7px 6px;font-size:11.5px;font-weight:700;background:${on ? 'var(--chipOn)' : pill};color:${on ? 'var(--chipOnText)' : 'var(--ink)'};border:1px solid ${on ? 'transparent' : 'var(--pillBd)'};display:flex;align-items:center;justify-content:center;gap:5px">${ic(icon, 14, 'currentColor', 2.2)}${label}</button>`;
+      }).join('')}</div>`}
+    </div>`;
+  }
+  if (v === 'b') {
+    const idx = views.findIndex((x) => x[1] === S.view);
+    return `<div style="display:flex;flex-direction:column;gap:14px;padding:16px 4px 4px">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <h2 class="num" style="margin:0;font-size:24px">Current Stock <span id="shown" style="vertical-align:middle;font-family:Inter,sans-serif;font-size:12px;font-weight:700;background:var(--blue);color:var(--ink);border-radius:999px;padding:4px 10px;margin-left:4px"></span></h2>
+      </div>
+      <div class="muted" style="font-size:13px;margin-top:-10px">${sub}</div>
+      <div style="position:relative;display:grid;grid-template-columns:1fr 1fr 1fr;background:#fff;border-radius:999px;padding:5px;box-shadow:0 6px 18px rgba(142,20,0,.10)">
+        <span style="position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px) / 3);border-radius:999px;background:linear-gradient(145deg,#FF4A52,#E30613);box-shadow:0 6px 14px rgba(227,6,19,.35);transform:translateX(${idx * 100}%);transition:transform .35s cubic-bezier(.3,1.4,.5,1)"></span>
+        ${views.map(([act, id, label, icon]) => `<button data-act="${act}" style="position:relative;border:0;background:transparent;border-radius:999px;padding:11px 4px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:700;color:${S.view === id ? '#fff' : 'var(--ink)'};transition:color .25s">${ic(icon, 16, 'currentColor', 2.1)}${label}</button>`).join('')}
+      </div>
+      ${shopChips('var(--red)', '#fff', '#fff')}
+      ${S.view === 'chart' ? '' : search('#fff', '999px', 'box-shadow:0 6px 18px rgba(142,20,0,.08)') + `
+      <div class="row" style="gap:8px;flex-wrap:wrap">${sorts.map(([id, label, icon]) => {
+        const on = S.sort === id;
+        return `<button data-act="sort" data-id="${id}" style="border:0;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:700;background:${on ? 'var(--blue)' : 'rgba(255,255,255,.75)'};color:var(--ink);display:flex;align-items:center;gap:6px">${ic(icon, 14, 'currentColor', 2.2)}${label}${on ? ic('check', 14, 'currentColor', 2.4) : ''}</button>`;
+      }).join('')}</div>`}
+    </div>`;
+  }
+  if (v === 'c') {
+    return `<div style="display:flex;flex-direction:column;gap:14px;padding:14px 4px 4px">
+      <div class="row" style="justify-content:space-between;align-items:flex-end">
+        <div><div style="font-size:11px;font-weight:700;letter-spacing:.16em;color:var(--red-text)">LIVE · ${SHOPS.length} SHOPS</div>
+          <h2 class="num" style="margin:2px 0 0;font-size:26px">Current Stock</h2></div>
+        <span id="shown" style="font-size:12px;font-weight:700;background:#fff;border-radius:12px;padding:7px 11px;box-shadow:0 4px 12px rgba(142,20,0,.08)"></span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">${views.map(([act, id, label, icon]) => {
+        const on = S.view === id;
+        return `<button data-act="${act}" style="position:relative;border:2px solid ${on ? 'var(--red)' : '#fff'};border-radius:20px;background:#fff;padding:14px 6px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;font-weight:700;color:${on ? 'var(--red-text)' : 'var(--ink)'};box-shadow:0 6px 16px rgba(142,20,0,${on ? '.16' : '.07'});transition:border-color .2s">
+          <span style="width:40px;height:40px;border-radius:14px;background:${on ? 'var(--red)' : 'var(--tint)'};display:flex;align-items:center;justify-content:center">${ic(icon, 20, on ? '#fff' : '#0B0B0C', 2.1)}</span>${label}
+          ${on ? '<span style="position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:4px;background:var(--red)"></span>' : ''}</button>`;
+      }).join('')}</div>
+      <div class="muted" style="font-size:13px;margin:-4px 2px 0">${sub}</div>
+      ${shopChips('var(--ink)', '#fff', '#fff')}
+      ${S.view === 'chart' ? '' : search('#fff', '16px', 'box-shadow:0 4px 12px rgba(142,20,0,.06)') + `
+      <div class="row" style="gap:20px;padding:0 4px;border-bottom:1.5px solid rgba(142,20,0,.12)">${sorts.map(([id, label]) => {
+        const on = S.sort === id;
+        return `<button data-act="sort" data-id="${id}" style="border:0;background:transparent;padding:8px 0 10px;margin-bottom:-1.5px;font-size:13px;font-weight:700;color:${on ? 'var(--red-text)' : 'var(--muted)'};border-bottom:3px solid ${on ? 'var(--red)' : 'transparent'}">${label}</button>`;
+      }).join('')}</div>`}
+    </div>`;
+  }
+  return `
+    <div style="display:flex;flex-direction:column;gap:12px;margin:0 -16px;padding:22px 20px 24px">
+      <div class="row" style="justify-content:space-between;align-items:flex-end">
+        <div><h2 class="num" style="margin:0;font-size:22px">Current Stock</h2>
+          <div class="muted" style="font-size:13px;margin-top:2px">${S.view === 'all' ? 'All ' + SHOPS.length + ' shops together' : S.view === 'chart' ? 'Stock share by carpet' : esc(shopName(S.shopSel)) + ' only'}</div></div>
+        <span id="shown" style="font-size:12px;font-weight:700;background:#fff;color:var(--ink);border-radius:999px;padding:5px 10px"></span>
+      </div>
+      <div class="seg2 lined" style="background:#fff;grid-template-columns:1fr 1fr 52px;gap:6px;padding:5px">
+        <button data-act="viewAll" class="${S.view === 'all' ? 'on' : ''}" style="font-size:14px;gap:6px">${ic('grid', 16)}All Shops</button>
+        <button data-act="viewShop" class="${S.view === 'shop' ? 'on' : ''}" style="font-size:14px;gap:6px">${ic('store', 16)}Shop-wise</button>
+        <button data-act="viewChart" class="${S.view === 'chart' ? 'on' : ''}" aria-label="Chart" style="padding:11px 0">${ic('pie', 20, 'currentColor', 2.2)}</button>
+      </div>
+      ${S.view === 'shop' ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${SHOPS.map((s) =>
+        `<button class="chip" data-act="pickShopView" data-id="${s.id}" style="border-color:${S.shopSel === s.id ? 'var(--ink)' : '#fff'};background:${S.shopSel === s.id ? 'var(--ink)' : '#fff'};color:${S.shopSel === s.id ? '#fff' : 'var(--ink)'}"><span style="width:10px;height:10px;border-radius:5px;background:${s.dot};flex:none;box-shadow:0 0 0 1.5px #fff"></span>${s.name}</button>`).join('')}</div>` : ''}
+      ${S.view === 'chart' ? '' : `
+      <label class="row" style="gap:8px;background:#fff;color:var(--ink);border:1.5px solid #fff;border-radius:14px;padding:0 12px">
+        ${ic('search', 18, '#55555A')}<span class="sr">Search carpet</span>
+        <input id="q" type="search" placeholder="Search carpet…" value="${esc(S.q)}" style="flex:1;min-width:0;border:0;outline:none;background:transparent;padding:12px 0;font-size:16px">
+      </label>
+      <div class="row" style="gap:6px">
+        ${[['az', 'A–Z', 'az'], ['most', 'Most', 'bars'], ['low', 'Low first', 'alert']].map(([id, label, icon]) =>
+          `<button data-act="sort" data-id="${id}" style="flex:1;border:1.5px solid ${S.sort === id ? 'var(--ink)' : '#fff'};border-radius:999px;padding:9px 6px;font-size:12px;font-weight:700;background:${S.sort === id ? 'var(--ink)' : '#fff'};color:${S.sort === id ? '#fff' : 'var(--ink)'};display:flex;align-items:center;justify-content:center;gap:5px">${ic(icon, 14, 'currentColor', 2.2)}${label}</button>`).join('')}
+      </div>`}
+    </div>
+`;
+}
+function cardsHTML() {
+  if (S.view === 'chart') return chartHTML();
+  const q = S.q.trim().toUpperCase();
+  let order = D.items.map((_, i) => i).filter((i) => D.items[i].name.includes(q));
+  if (S.sort === 'most') order.sort((a, b) => totalOf(b) - totalOf(a));
+  if (S.sort === 'low') order.sort((a, b) => totalOf(a) / D.items[a].per - totalOf(b) / D.items[b].per);
+  const shown = $('#shown'); if (shown) shown.textContent = order.length + ' shown';
+  if (!order.length) return `<div class="card muted" style="text-align:center">No carpet matches "${esc(S.q)}".</div>`;
+  return order.map((i, k) => {
+    const it = D.items[i], total = totalOf(i), { r, x } = split(total, it.per), low = isLow(i);
+    let pills = '';
+    for (let j = 0; j < Math.min(r, 24); j++) pills += `<div class="pill"><i data-w="100%" style="background:var(--barFull);transition-delay:${j * 20}ms"></i></div>`;
+    if (x > 0 && r < 24) pills += `<div class="pill"><i data-w="${Math.round((x / it.per) * 100)}%" style="background:var(--red);transition-delay:${Math.min(r, 24) * 20}ms"></i></div>`;
+    const allT = SHOPS.reduce((a, s) => a + (D.stock[i][s.id] || 0), 0) || 1;
+    const open = !!S.open[i];
+    return `<div class="card fade" style="display:flex;flex-direction:column;gap:10px;animation-delay:${Math.min(k, 8) * 60}ms">
+      <div class="row" style="justify-content:space-between;gap:10px">
+        <div class="row" style="gap:12px">
+          <div class="num" style="width:38px;height:38px;border-radius:12px;background:${low ? 'var(--red)' : 'var(--m' + ((i % 5) + 1) + ',var(--mono))'};color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700">${esc(mono(it.name))}</div>
+          <div><div style="font-size:15.5px;font-weight:700">${esc(it.name)}</div>
+            <div class="row muted" style="gap:5px;font-size:12px;margin-top:2px">${ic('ruler', 13)}${it.per} m per roll</div></div>
+        </div>
+        ${low ? `<span class="row" style="gap:5px;font-size:11px;font-weight:700;color:#fff;background:var(--red);border-radius:999px;padding:4px 9px">${ic('alert', 12, 'currentColor', 2.4)}Low</span>`
+              : `<span class="row" style="gap:5px;font-size:11px;font-weight:700;background:var(--ok);color:var(--okText);border-radius:999px;padding:4px 9px">${ic('check', 12, 'currentColor', 2.4)}In stock</span>`}
+      </div>
+      <div class="row" style="justify-content:space-between;align-items:flex-end">
+        <div class="num" style="line-height:1"><span data-count="${total}" style="font-size:36px;font-weight:700">${total}</span><span class="muted" style="font-size:15px;font-weight:600"> m</span></div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">
+          <div class="row num" style="gap:5px;font-size:15.5px;font-weight:700">${ic('roll', 15)}${total <= 0 ? 'Out of stock' : r + (r === 1 ? ' roll' : ' rolls')}</div>
+          ${x > 0 ? `<div class="row" style="gap:5px;font-size:12px;font-weight:700;color:var(--red-text)">${ic('scissors', 14)}+ ${x} m cut roll</div>` : ''}
+        </div>
+      </div>
+      <div class="row" style="flex-wrap:wrap;gap:4px">${pills}${r > 24 ? `<span class="muted" style="font-size:12px;font-weight:700">+${r - 24} rolls</span>` : ''}</div>
+      ${S.view === 'all' ? `
+      <div style="display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--surface2);gap:2px">
+        ${SHOPS.map((s) => `<div class="seg" data-w="${(((D.stock[i][s.id] || 0) / allT) * 100).toFixed(1)}%" style="background:${s.dot}"></div>`).join('')}
+      </div>
+      <button data-act="toggle" data-id="${i}" aria-expanded="${open}" style="border:0;border-top:1px solid var(--pillBd);background:transparent;color:var(--ink);padding:10px 0 0;display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:700">
+        <span class="row" style="gap:7px">${ic('store', 16)}${open ? 'Hide shops' : 'See stock in ' + SHOPS.length + ' shops'}</span>
+        ${ic('chev', 18, '#E30613', 2.4, `style="transform:rotate(${open ? 180 : 0}deg);transition:transform .3s"`)}
+      </button>
+      ${open ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${SHOPS.map((s) => `
+        <div style="background:var(--surface2);border-radius:12px;padding:8px 10px">
+          <div class="row muted" style="gap:6px;font-size:11px;font-weight:700;letter-spacing:.04em"><span style="width:8px;height:8px;border-radius:4px;background:${s.dot}"></span>${s.name}</div>
+          <div class="num" style="font-size:17px;font-weight:700;margin-top:2px">${D.stock[i][s.id] || 0} m</div>
+          <div class="muted" style="font-size:11px">${rolls(D.stock[i][s.id] || 0, it.per)}</div>
+        </div>`).join('')}</div>` : ''}` : ''}
+    </div>`;
+  }).join('');
+}
+
+/* ---------- FIND (search page) ---------- */
+function findHTML() {
+  const idx = S.fShop === 'all' ? -1 : SHOPS.findIndex((s) => s.id === S.fShop);
+  const tot = (i) => (idx < 0 ? SHOPS.reduce((a, s) => a + (D.stock[i][s.id] || 0), 0) : D.stock[i][S.fShop] || 0);
+  const it = D.items[S.fItem] || D.items[0], i = S.fItem, m = tot(i), { r, x } = split(m, it.per);
+  const max = Math.max(1, ...SHOPS.map((s) => D.stock[i][s.id] || 0));
+  const q = S.fq.trim().toUpperCase();
+  const shopsBtn = [{ id: 'all', short: 'ALL', name: 'All' }].concat(SHOPS.map((s) => ({ id: s.id, short: shortOf(s), name: s.name.split(' ')[0] })));
+  return `
+  <div style="padding:16px 16px 28px;display:flex;flex-direction:column;gap:16px">
+    <div class="row" style="gap:10px">
+      <button class="icon-btn" data-act="home" aria-label="Back" style="background:#fff;box-shadow:0 4px 12px rgba(142,20,0,.10);flex:none">${ic('back', 20, 'currentColor', 2.2)}</button>
+      <label class="row" style="flex:1;gap:8px;background:#fff;border-radius:22px;padding:0 14px;box-shadow:0 4px 12px rgba(142,20,0,.08)">
+        ${ic('search', 18, '#55555A')}<span class="sr">Search carpet</span>
+        <input id="fq" type="search" placeholder="Search carpet…" value="${esc(S.fq)}" style="flex:1;min-width:0;border:0;outline:none;background:transparent;padding:12px 0;font-size:16px">
+      </label>
+    </div>
+    <h1 class="num" style="margin:0;font-size:26px">Find Stock</h1>
+    <div style="display:grid;grid-auto-flow:column;grid-auto-columns:minmax(64px,1fr);gap:4px;overflow-x:auto">${shopsBtn.map((s) => {
+      const on = S.fShop === s.id;
+      return `<button data-act="fShop" data-id="${s.id}" style="border:0;background:transparent;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px">
+        <span class="num" style="width:56px;height:56px;border-radius:28px;background:${on ? 'var(--red)' : '#fff'};color:${on ? '#fff' : 'var(--ink)'};border:3px solid ${on ? 'var(--ink)' : '#fff'};display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;transition:background .2s">${s.short}</span>
+        <span style="font-size:11px;font-weight:700">${esc(s.name)}</span></button>`;
+    }).join('')}</div>
+    <div id="fitems" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${D.items.map((x, k) => {
+      if (q && !x.name.includes(q)) return '';
+      const on = k === S.fItem, low = tot(k) < x.per * 2;
+      return `<button data-act="fItem" data-id="${k}" style="border:1.5px solid ${on ? 'var(--ink)' : '#fff'};border-radius:12px;background:${on ? 'var(--ink)' : '#fff'};color:${on ? '#fff' : 'var(--ink)'};padding:10px 6px;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:5px">${esc(x.name)}${low ? '<span style="width:6px;height:6px;border-radius:3px;background:var(--red)"></span>' : ''}</button>`;
+    }).join('') || '<div class="muted" style="grid-column:1/-1;text-align:center;font-size:14px;padding:10px">No carpet matches.</div>'}</div>
+    <div class="card fade" style="border-radius:26px;padding:20px;display:flex;flex-direction:column;gap:16px;box-shadow:0 12px 30px rgba(142,20,0,.12)">
+      <div class="row" style="justify-content:space-between">
+        <div><div style="font-size:11px;font-weight:700;letter-spacing:.16em;color:var(--red-text)">${idx < 0 ? 'ALL ' + SHOPS.length + ' SHOPS' : esc(SHOPS[idx].name)}</div>
+          <div style="font-size:22px;font-weight:700;margin-top:2px">${esc(it.name)}</div></div>
+        <span style="font-size:12px;font-weight:700;background:var(--tint);border-radius:999px;padding:6px 10px">${it.per} m / roll</span>
+      </div>
+      <div class="row" style="justify-content:space-between;align-items:flex-end">
+        <div class="num" style="line-height:1"><span data-count="${m}" style="font-size:64px;font-weight:700">${m}</span><span class="muted" style="font-size:22px"> m</span></div>
+        <div style="text-align:right"><div class="num" style="font-size:22px;font-weight:700">${m <= 0 ? 'Out of stock' : r + (r === 1 ? ' roll' : ' rolls')}</div>
+          <div style="font-size:12px;font-weight:700;color:var(--red-text)">${x ? '+ ' + x + ' m cut roll' : m > 0 ? 'All full rolls' : ''}</div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;border-top:1px solid #F1E6E6;padding-top:14px">${SHOPS.map((s, k) => {
+        const v = D.stock[i][s.id] || 0, on = k === idx;
+        return `<div style="display:grid;grid-template-columns:100px 1fr 64px;align-items:center;gap:10px">
+          <span style="font-size:12px;font-weight:700;color:${on ? 'var(--red-text)' : 'var(--ink)'}">${s.name}</span>
+          <span style="height:10px;border-radius:5px;background:#F2E4E4;overflow:hidden"><span class="seg" data-w="${Math.round((v / max) * 100)}%" style="display:block;background:${on ? 'var(--red)' : idx < 0 ? 'var(--blue2)' : '#D6E7F7'}"></span></span>
+          <span class="num" style="font-size:14px;font-weight:700;text-align:right">${v} m</span></div>`;
+      }).join('')}</div>
+    </div>
+  </div>`;
+}
+
+/* ---------- SALE ---------- */
+function saleHTML() {
+  const out = S.mode === 'out';
+  return `
+  <header class="dark">
+    <div class="row" style="gap:12px">
+      <button class="icon-btn back" data-act="home" aria-label="Back">${ic('back', 20, 'currentColor', 2.2)}</button>
+      <div style="flex:1"><div class="eyebrow">NEW ENTRY</div><h1 class="h1">${esc(shopName(S.shop))}</h1></div>
+      ${logoutBtn()}
+    </div>
+    <div class="seg2" style="margin-top:16px;background:rgba(255,255,255,.1)">
+      <button data-act="mode" data-id="out" style="color:#fff;${out ? 'background:var(--red)' : ''}">${ic('down', 16, 'currentColor', 2.4)}Sale</button>
+      <button data-act="mode" data-id="in" style="${!out ? 'background:var(--blue);color:var(--ink)' : 'color:#fff'}">${ic('up', 16, 'currentColor', 2.4)}Stock In</button>
+    </div>
+  </header>
+  <main style="padding:16px 16px 28px;display:flex;flex-direction:column;gap:14px">
+    <div class="row muted" style="gap:6px;font-size:13px;font-weight:700;margin:0 4px">${ic('roll', 15)}Select carpet</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${D.items.map((x, i) => {
+      const m = S.shop ? D.stock[i][S.shop] || 0 : 0, on = i === S.item;
+      return `<button data-act="pickItem" data-id="${i}" style="border:2px solid ${on ? 'var(--ink)' : 'var(--line)'};border-radius:14px;background:${on ? 'var(--tint)' : '#fff'};padding:10px;display:flex;align-items:center;gap:10px;text-align:left">
+        <span class="num" style="width:34px;height:34px;flex:none;border-radius:10px;background:${S.shop && m < x.per * 2 ? 'var(--red)' : 'var(--ink)'};color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">${esc(mono(x.name))}</span>
+        <span style="min-width:0"><b style="display:block;font-size:13px">${esc(x.name)}</b><span class="muted" style="display:block;font-size:11px">${S.shop ? m + ' m · ' : ''}${x.per} m/roll</span></span></button>`;
+    }).join('')}</div>
+    <label for="meters" class="row muted" style="gap:6px;font-size:13px;font-weight:700;margin:4px 4px 0">${ic('ruler', 15)}${out ? 'Metres sold' : 'New metres received'}</label>
+    <div id="mbox" class="row" style="gap:8px;background:#fff;border-radius:18px;padding:8px;border:2px solid var(--line);transition:border-color .25s">
+      <button class="icon-btn" data-act="add" data-id="-1" aria-label="Minus 1 metre" style="width:48px;height:48px;border-radius:14px;background:var(--tint)">${ic('minus', 20, 'currentColor', 2.6)}</button>
+      <input id="meters" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0" value="${esc(S.meters)}" style="flex:1;min-width:0;border:0;outline:none;text-align:center;font-family:'Space Grotesk',sans-serif;font-size:34px;font-weight:700;background:transparent">
+      <button class="icon-btn" data-act="add" data-id="1" aria-label="Plus 1 metre" style="width:48px;height:48px;border-radius:14px;background:var(--tint)">${ic('plus', 20, 'currentColor', 2.6)}</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
+      <button class="chip" style="justify-content:center" data-act="add" data-id="roll">+1 roll</button>
+      <button class="chip" style="justify-content:center" data-act="add" data-id="5">+5 m</button>
+      <button class="chip" style="justify-content:center" data-act="add" data-id="10">+10 m</button>
+      <button class="chip" style="justify-content:center" data-act="clear">Clear</button>
+    </div>
+    <div id="calc"></div>
+    <button id="saveBtn" class="btn" data-act="save" style="background:var(--red);color:#fff;padding:18px;font-size:17px;transition:opacity .25s">${ic('save', 20, 'currentColor', 2.4)}${out ? 'Save Sale' : 'Save Stock In'}</button>
+    <button class="btn" data-act="today" style="background:transparent;border:1.5px solid var(--ink);font-size:15px;padding:15px">${ic('receipt')}View Today Sale</button>
+  </main>`;
+}
+function calcState() {
+  const it = D.items[S.item], out = S.mode === 'out';
+  const n = Math.max(0, parseFloat(S.meters) || 0);
+  const now = S.shop ? D.stock[S.item][S.shop] || 0 : 0;
+  const after = out ? r2(now - n) : r2(now + n);
+  return { it, out, n, now, after, over: out && n > now };
+}
+function updateCalc() {
+  const c = calcState(), el = $('#calc'); if (!el) return;
+  const w = c.over ? 100 : Math.min(100, Math.max(0, c.now > 0 || c.after > 0 ? (c.after / Math.max(c.now, c.after)) * 100 : 0));
+  el.innerHTML = `<div style="background:var(--ink);color:#fff;border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px">
+    <div class="row eyebrow" style="gap:6px;letter-spacing:.14em">${ic('calc', 14)}AUTO CALCULATION · ${esc(c.it.name)}</div>
+    <div class="num" style="font-size:26px;font-weight:700">${c.n} m = <span style="color:var(--blue)">${c.n > 0 ? rolls(c.n, c.it.per) : '0 m'}</span></div>
+    ${S.shop ? `
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <div class="row" style="justify-content:space-between;font-size:13px;color:#C9E6FF"><span>Now in ${esc(shopName(S.shop))}</span><b style="color:#fff">${rolls(c.now, c.it.per)} (${c.now} m)</b></div>
+      <div style="height:8px;border-radius:4px;background:rgba(255,255,255,.12)"><div style="height:100%;width:100%;border-radius:4px;background:rgba(159,211,255,.45)"></div></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <div class="row" style="justify-content:space-between;font-size:14px"><span style="color:#C9E6FF">${c.out ? 'Left after sale' : 'New total'}</span><b>${c.over ? '—' : rolls(c.after, c.it.per) + ' (' + c.after + ' m)'}</b></div>
+      <div style="height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden"><div style="height:100%;width:${w.toFixed(1)}%;background:${c.over ? 'var(--red)' : c.out ? '#fff' : 'var(--blue)'};transition:width .5s ease"></div></div>
+    </div>` : `<div style="font-size:13px;color:#C9E6FF">Choose your shop above.</div>`}
+    ${c.over ? `<div class="row" style="gap:8px;background:var(--red);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:700">${ic('alert', 16, 'currentColor', 2.4)}More than the stock in ${esc(shopName(S.shop))}.</div>` : ''}
+  </div>`;
+  const ok = S.shop && c.n > 0 && !c.over;
+  $('#saveBtn').style.opacity = ok ? 1 : 0.45;
+  $('#mbox').style.borderColor = c.over ? 'var(--red)' : c.n > 0 ? 'var(--ink)' : 'var(--line)';
+}
+
+/* ---------- TODAY ---------- */
+function todayHTML() {
+  const list = D.entries.filter((e) => isToday(e.ts) && (!S.shop || e.shop === S.shop)).sort((a, b) => b.ts - a.ts);
+  const sold = list.filter((e) => e.type === 'out').reduce((a, e) => a + e.m, 0);
+  const inn = list.filter((e) => e.type === 'in').reduce((a, e) => a + e.m, 0);
+  return `
+  <header class="dark">
+    <div class="row" style="gap:12px">
+      <button class="icon-btn back" data-act="home" aria-label="Back">${ic('back', 20, 'currentColor', 2.2)}</button>
+      <div style="flex:1"><div class="eyebrow">${esc(shopName(S.shop))}</div><h1 class="h1">Today Sale</h1></div>
+      ${logoutBtn()}
+    </div>
+    <div style="margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div style="background:var(--red);border-radius:18px;padding:14px"><div class="row" style="gap:6px;font-size:12px;font-weight:700">${ic('down', 14, 'currentColor', 2.4)}Sold</div>
+        <div class="num" style="font-size:32px;font-weight:700;margin-top:4px"><span data-count="${sold}">${sold}</span><span style="font-size:15px"> m</span></div></div>
+      <div style="background:var(--blue);color:var(--ink);border-radius:18px;padding:14px"><div class="row" style="gap:6px;font-size:12px;font-weight:700">${ic('up', 14, 'currentColor', 2.4)}Stock in</div>
+        <div class="num" style="font-size:32px;font-weight:700;margin-top:4px"><span data-count="${inn}">${inn}</span><span style="font-size:15px"> m</span></div></div>
+    </div>
+    <div class="row" style="gap:6px;font-size:13px;color:#C9E6FF;margin-top:12px">${new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })} · ${list.length} entries</div>
+  </header>
+  <main style="padding:16px;display:flex;flex-direction:column;gap:12px">
+    <div class="card" style="padding:4px 14px">
+      ${list.length ? list.map((e) => {
+        const it = D.items[e.item] || { name: '?', per: 25 }, out = e.type === 'out';
+        return `<div class="list-item">
+          <div style="width:40px;height:40px;border-radius:13px;background:${out ? '#FDE6E7' : 'var(--tint)'};display:flex;align-items:center;justify-content:center">${ic(out ? 'down' : 'up', 18, out ? '#E30613' : '#0B0B0C', 2.4)}</div>
+          <div style="flex:1;min-width:0"><b style="font-size:14px">${esc(it.name)}</b><div class="muted" style="font-size:12px">${fmtTime(e.ts)} · ${out ? 'Sale' : 'Stock in'}</div></div>
+          <div style="text-align:right"><div class="num" style="font-size:16px;font-weight:700;color:${out ? 'var(--red-text)' : 'var(--ink)'}">${out ? '−' : '+'}${e.m} m</div><div class="muted" style="font-size:11px">${rolls(e.m, it.per)}</div></div>
+          <button class="icon-btn" data-act="del" data-id="${e.id}" aria-label="${S.armDel === e.id ? 'Tap again to delete' : 'Delete this entry'}" style="background:${S.armDel === e.id ? 'var(--red)' : 'transparent'};color:${S.armDel === e.id ? '#fff' : 'var(--muted)'}">${ic('trash', 18)}</button>
+        </div>`;
+      }).join('') : `<div class="muted" style="padding:22px;text-align:center;font-size:14px">${S.shop ? 'No entries yet today.' : 'Choose a shop to see its entries.'}</div>`}
+    </div>
+    <button class="btn" data-act="sale" style="background:var(--red);color:#fff">${ic('plus', 18, 'currentColor', 2.6)}Add new entry</button>
+    <div class="row" style="gap:10px;background:var(--tint);border-radius:14px;padding:12px 14px;font-size:13px">${ic('lock')}Private to ${esc(shopName(S.shop))}. Other shops can't see this list. Tap the bin twice to delete a wrong entry; stock is put back.</div>
+  </main>`;
+}
+
+/* ---------- LOGIN ---------- */
+function logoutBtn() {
+  return `<button data-act="logout" style="height:40px;border:1px solid rgba(255,255,255,.3);border-radius:20px;background:transparent;color:#fff;padding:0 14px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>Log out</button>`;
+}
+function loginHTML() {
+  const field = 'display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:14px;padding:0 4px 0 14px;background:var(--bg)';
+  const inp = 'flex:1;min-width:0;border:0;outline:none;padding:14px 0;font-size:16px;background:transparent';
+  return `
+  <div style="background:var(--ink);color:#fff;padding:18px 20px 90px">
+    <button class="icon-btn back" data-act="home" aria-label="Back">${ic('back', 20, 'currentColor', 2.2)}</button>
+    <div style="margin-top:24px;width:60px;height:60px;border-radius:20px;background:var(--red);display:flex;align-items:center;justify-content:center">${ic('lock', 30, '#fff')}</div>
+    <h1 class="num" style="margin:18px 0 0;font-size:30px">Shop Login</h1>
+    <p style="margin:6px 0 0;font-size:14px;line-height:1.5;color:#C9E6FF">Log in with your shop's username to add or see today's sale. Each shop sees and adds only its own entries.</p>
+  </div>
+  <main style="margin-top:-60px;padding:0 16px 28px">
+    <form id="loginForm" class="card" style="display:flex;flex-direction:column;gap:14px;box-shadow:0 10px 30px rgba(11,11,12,.10)">
+      <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700">Username
+        <span style="${field}">${ic('home', 18, '#55555A')}<input id="lu" autocomplete="username" autocapitalize="none" placeholder="e.g. turkey" value="${esc(S.lu)}" style="${inp}"></span></label>
+      <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700">Password
+        <span style="${field}">${ic('lock', 18, '#55555A')}<input id="lp" type="${S.showPw ? 'text' : 'password'}" autocomplete="current-password" value="${esc(S.lp)}" style="${inp}">
+        <button type="button" class="icon-btn" data-act="togglePw" aria-label="${S.showPw ? 'Hide password' : 'Show password'}" style="background:transparent;color:var(--muted)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${S.showPw ? '<path d="M3 3l18 18"/>' : ''}</svg></button></span></label>
+      ${S.err ? `<div class="row" style="gap:6px;font-size:13px;font-weight:700;color:var(--red-text)">${ic('alert', 16, 'currentColor', 2.4)}${esc(S.err)}</div>` : ''}
+      <button type="submit" class="btn" style="background:var(--red);color:#fff">Log in</button>
+    </form>
+    <div class="row" style="margin-top:14px;gap:10px;align-items:flex-start;background:var(--tint);border-radius:16px;padding:14px;font-size:13px;line-height:1.6">${ic('info', 18)}<div><b>Demo logins (for testing)</b><br>turkey / 1111 · rafamart / 2222<br>paravathani / 3333 · vdk / 4444</div></div>
+  </main>`;
+}
+
+/* ---------- SETTINGS ---------- */
+const SET_MENU = [
+  ['lang', 'Language', 'English', 'globe'],
+  ['login', 'Shop login', '', 'user'],
+  ['items', 'Add items', '', 'roll'],
+  ['shops', 'Add shops', '', 'store'],
+  ['stock', 'Add stock', 'Add rolls to a shop', 'box'],
+  ['sales', 'Sales', 'All past sales of your shop', 'receipt']
+];
+const field = 'width:100%;border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;font-size:16px;background:var(--bg);outline-color:var(--blue)';
+const lbl = 'display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700';
+function setHeader(title, sub) {
+  return `<header class="dark"><div class="row" style="gap:12px">
+    <button class="icon-btn back" data-act="${S.sub ? 'setBack' : 'home'}" aria-label="Back">${ic('back', 20, 'currentColor', 2.2)}</button>
+    <div style="flex:1"><div class="eyebrow">${sub}</div><h1 class="h1">${title}</h1></div></div></header>`;
+}
+function settingsHTML() {
+  if (S.sub) return setSubHTML();
+  const subs = {
+    login: S.shop ? 'Logged in: ' + shopName(S.shop) : 'Not logged in',
+    items: D.items.length + ' items',
+    shops: SHOPS.length + ' shops'
+  };
+  return setHeader('Settings', 'TURKEY CARPET') + `
+  <main style="padding:16px;display:flex;flex-direction:column;gap:12px">
+    <div class="card" style="padding:4px 16px">${SET_MENU.map(([id, t, sub, icon]) => `
+      <button data-act="sub" data-id="${id}" class="list-item" style="width:100%;border:0;border-bottom:1px solid #EEF3F8;background:transparent;text-align:left;padding:14px 0">
+        <span style="width:42px;height:42px;flex:none;border-radius:13px;background:${id === 'sales' ? '#FDE6E7' : 'var(--tint)'};display:flex;align-items:center;justify-content:center">${ic(icon, 20, id === 'sales' ? '#E30613' : '#0B0B0C')}</span>
+        <span style="flex:1;min-width:0"><b style="display:block;font-size:15px">${t}</b><span class="muted" style="display:block;font-size:12px;margin-top:2px">${esc(subs[id] || sub)}</span></span>
+        ${ic('chevR', 18, '#55555A', 2.2)}</button>`).join('')}
+    </div>
+  </main>`;
+}
+function setSubHTML() {
+  const sb = S.sub;
+  if (sb === 'lang') {
+    const opt = (code, name, note, ok) => `<button data-act="${ok ? 'setLang' : 'noop'}" data-id="${code}" class="list-item" style="width:100%;border:0;border-bottom:1px solid #EEF3F8;background:transparent;text-align:left;padding:14px 0;opacity:${ok ? 1 : .55}">
+      <span style="flex:1"><b style="display:block;font-size:15px">${name}</b><span class="muted" style="font-size:12px">${note}</span></span>
+      ${D.lang === code ? ic('check', 22, '#E30613', 2.4) : ''}</button>`;
+    return setHeader('Language', 'SETTINGS') + `<main style="padding:16px"><div class="card" style="padding:4px 16px">
+      ${opt('en', 'English', 'Default', true)}${opt('ml', 'മലയാളം', 'Malayalam – coming soon', false)}</div></main>`;
+  }
+  if (sb === 'login') {
+    return setHeader('Shop login', 'SETTINGS') + `<main style="padding:16px;display:flex;flex-direction:column;gap:12px">
+      <div class="card" style="display:flex;flex-direction:column;gap:12px">
+        <div class="row" style="gap:12px"><span style="width:46px;height:46px;border-radius:15px;background:${S.shop ? 'var(--ink)' : 'var(--tint)'};color:${S.shop ? '#fff' : 'var(--ink)'};display:flex;align-items:center;justify-content:center">${ic('user', 22)}</span>
+          <div><b style="font-size:16px">${S.shop ? esc(shopName(S.shop)) : 'Not logged in'}</b><div class="muted" style="font-size:12px">${S.shop ? 'This phone adds sales for this shop' : 'Log in to add or see sales'}</div></div></div>
+        ${S.shop ? `<button class="btn" data-act="logout" style="background:var(--ink);color:#fff;font-size:15px;padding:14px">Log out</button>`
+                 : `<button class="btn" data-act="setLogin" style="background:var(--red);color:#fff;font-size:15px;padding:14px">Log in</button>`}
+      </div>
+      <div class="card" style="padding:4px 16px"><div style="padding:12px 0 4px;font-size:13px;font-weight:700" class="muted">Shop usernames</div>
+        ${Object.keys(D.logins).map((u) => `<div class="list-item"><span style="width:10px;height:10px;border-radius:5px;background:${(SHOPS.find((x) => x.id === D.logins[u][0]) || {}).dot}"></span><b style="flex:1;font-size:14px">${esc(shopName(D.logins[u][0]))}</b><span class="muted" style="font-size:13px">${esc(u)}</span></div>`).join('')}
+      </div></main>`;
+  }
+  if (sb === 'items') {
+    return setHeader('Add items', 'SETTINGS') + `<main style="padding:16px;display:flex;flex-direction:column;gap:12px">
+      <form id="fItemAdd" class="card" style="display:flex;flex-direction:column;gap:12px">
+        <b style="font-size:16px">New carpet item</b>
+        <label style="${lbl}">Item name<input name="name" required autocapitalize="characters" placeholder="e.g. TABRIZ" style="${field}"></label>
+        <label style="${lbl}">Metres per roll<input name="per" type="number" inputmode="decimal" min="1" step="0.5" required placeholder="25" style="${field}"></label>
+        <button class="btn" type="submit" style="background:var(--red);color:#fff">${ic('plus', 18, 'currentColor', 2.6)}Add item</button>
+      </form>
+      <div class="card" style="padding:4px 16px">${D.items.map((x, i) => `<div class="list-item">
+        <span class="num" style="width:36px;height:36px;border-radius:11px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">${esc(mono(x.name))}</span>
+        <b style="flex:1;font-size:14px">${esc(x.name)}</b><span class="muted" style="font-size:13px">${x.per} m/roll</span></div>`).join('')}</div>
+    </main>`;
+  }
+  if (sb === 'shops') {
+    return setHeader('Add shops', 'SETTINGS') + `<main style="padding:16px;display:flex;flex-direction:column;gap:12px">
+      <form id="fShopAdd" class="card" style="display:flex;flex-direction:column;gap:12px">
+        <b style="font-size:16px">New shop</b>
+        <label style="${lbl}">Shop name<input name="name" required autocapitalize="characters" placeholder="e.g. KODENCHERI" style="${field}"></label>
+        <label style="${lbl}">Login username<input name="user" required autocapitalize="none" placeholder="e.g. kodencheri" style="${field}"></label>
+        <label style="${lbl}">Login password<input name="pass" required placeholder="At least 4 characters" minlength="4" style="${field}"></label>
+        <button class="btn" type="submit" style="background:var(--red);color:#fff">${ic('plus', 18, 'currentColor', 2.6)}Add shop</button>
+      </form>
+      <div class="card" style="padding:4px 16px">${SHOPS.map((x) => `<div class="list-item">
+        <span style="width:12px;height:12px;border-radius:6px;background:${x.dot}"></span><b style="flex:1;font-size:14px">${esc(x.name)}</b>
+        <span class="muted" style="font-size:13px">${esc(Object.keys(D.logins).find((u) => D.logins[u][0] === x.id) || '')}</span></div>`).join('')}</div>
+    </main>`;
+  }
+  if (sb === 'stock') {
+    const shopSel = S.stShop || S.shop || SHOPS[0].id;
+    return setHeader('Add stock', 'SETTINGS') + `<main style="padding:16px;display:flex;flex-direction:column;gap:12px">
+      <form id="fStockAdd" class="card" style="display:flex;flex-direction:column;gap:12px">
+        <b style="font-size:16px">New stock arrived</b>
+        <div style="${lbl}">Shop<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${SHOPS.map((x) =>
+          `<button type="button" class="chip ${shopSel === x.id ? 'on' : ''}" data-act="stShop" data-id="${x.id}"><span style="width:10px;height:10px;border-radius:5px;background:${x.dot};flex:none"></span>${esc(x.name)}</button>`).join('')}</div></div>
+        <label style="${lbl}">Carpet<select name="item" id="stItem" style="${field}">${D.items.map((x, i) => `<option value="${i}" ${+S.stItem === i ? 'selected' : ''}>${esc(x.name)} (${x.per} m/roll)</option>`).join('')}</select></label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <label style="${lbl}">Rolls<input name="rolls" type="number" inputmode="numeric" min="0" step="1" placeholder="0" style="${field}"></label>
+          <label style="${lbl}">Extra metres<input name="extra" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0" style="${field}"></label>
+        </div>
+        <button class="btn" type="submit" style="background:var(--red);color:#fff">${ic('up', 18, 'currentColor', 2.6)}Add to stock</button>
+      </form></main>`;
+  }
+  if (sb === 'sales') {
+    if (!S.shop) return setHeader('Sales', 'SETTINGS') + `<main style="padding:16px"><div class="card" style="text-align:center;display:flex;flex-direction:column;gap:12px"><span class="muted">Log in to see your shop's sales.</span><button class="btn" data-act="setLogin" style="background:var(--red);color:#fff">Log in</button></div></main>`;
+    const list = D.entries.filter((e) => e.shop === S.shop).sort((a, b) => b.ts - a.ts);
+    const days = {};
+    list.forEach((e) => { const k = new Date(e.ts).toDateString(); (days[k] = days[k] || []).push(e); });
+    return setHeader('Sales', esc(shopName(S.shop))) + `<main style="padding:16px;display:flex;flex-direction:column;gap:12px">
+      ${Object.keys(days).length ? Object.keys(days).map((k) => {
+        const es = days[k], sold = es.filter((e) => e.type === 'out').reduce((a, e) => a + e.m, 0);
+        return `<div class="card" style="padding:4px 16px">
+          <div class="row" style="justify-content:space-between;padding:12px 0 6px"><b style="font-size:14px">${new Date(k).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}</b><span class="num" style="font-size:14px;font-weight:700;color:var(--red-text)">−${r2(sold)} m sold</span></div>
+          ${es.map((e) => { const it = D.items[e.item] || { name: '?', per: 25 }, out = e.type === 'out';
+            return `<div class="list-item"><span style="width:34px;height:34px;border-radius:11px;background:${out ? '#FDE6E7' : 'var(--tint)'};display:flex;align-items:center;justify-content:center">${ic(out ? 'down' : 'up', 16, out ? '#E30613' : '#0B0B0C', 2.4)}</span>
+              <div style="flex:1"><b style="font-size:14px">${esc(it.name)}</b><div class="muted" style="font-size:12px">${fmtTime(e.ts)} · ${out ? 'Sale' : 'Stock in'}</div></div>
+              <div style="text-align:right"><div class="num" style="font-weight:700;color:${out ? 'var(--red-text)' : 'var(--ink)'}">${out ? '−' : '+'}${e.m} m</div><div class="muted" style="font-size:11px">${rolls(e.m, it.per)}</div></div></div>`; }).join('')}
+        </div>`;
+      }).join('') : '<div class="card muted" style="text-align:center">No sales yet.</div>'}
+    </main>`;
+  }
+  return '';
+}
+
+/* ---------- EXCEL ---------- */
+function excelHTML() {
+  return `
+  <header class="dark">
+    <div class="row" style="gap:12px">
+      <button class="icon-btn back" data-act="home" aria-label="Back">${ic('back', 20, 'currentColor', 2.2)}</button>
+      <div><div class="eyebrow">TURKEY CARPET</div><h1 class="h1">Excel</h1></div>
+    </div>
+  </header>
+  <main style="padding:16px;display:flex;flex-direction:column;gap:12px">
+    <div class="card" style="display:flex;flex-direction:column;gap:10px">
+      <div class="row" style="gap:10px"><span style="width:40px;height:40px;border-radius:12px;background:var(--tint);display:flex;align-items:center;justify-content:center">${ic('dl', 20)}</span><b style="font-size:16px">Download</b></div>
+      <div class="muted" style="font-size:13px">Current stock of all shops, plus today's entries. Fill this same sheet to upload.</div>
+      <button class="btn" data-act="download" style="background:var(--ink);color:#fff;font-size:15px;padding:14px">${ic('dl')}Download Excel</button>
+    </div>
+    <div class="card" style="display:flex;flex-direction:column;gap:10px">
+      <div class="row" style="gap:10px"><span style="width:40px;height:40px;border-radius:12px;background:#FDE6E7;display:flex;align-items:center;justify-content:center">${ic('ul', 20, '#E30613')}</span><b style="font-size:16px">Upload stock</b></div>
+      <div class="muted" style="font-size:13px">First sheet, these 4 columns. Stock in metres; the app works out rolls. Uploading <b>replaces</b> the stock of every row in the file.</div>
+      <div style="border-radius:12px;overflow:hidden;border:1px solid #E6EEF6">
+        <table class="x"><tr><th>Shop</th><th>Item</th><th>Per Roll</th><th>Stock</th></tr>
+        <tr><td>TURKEY</td><td>AQSA</td><td>25</td><td>150</td></tr>
+        <tr><td>TURKEY</td><td>MARWA</td><td>20</td><td>80</td></tr>
+        <tr><td>VDK GODOWN</td><td>INDIAN 550</td><td>30</td><td>240</td></tr></table>
+      </div>
+      <label class="btn" style="background:var(--red);color:#fff;font-size:15px;padding:14px;cursor:pointer">${ic('ul')}Choose Excel file
+        <input id="xfile" type="file" accept=".xlsx,.xls,.csv" class="sr"></label>
+      <div id="xmsg" style="font-size:13px;font-weight:600"></div>
+    </div>
+  </main>`;
+}
+function downloadExcel() {
+  if (!window.XLSX) { toast('Excel tool still loading. Try again.'); return; }
+  const rows = [['Shop', 'Item', 'Per Roll', 'Stock', 'Rolls']];
+  SHOPS.forEach((s) => D.items.forEach((it, i) => rows.push([s.name, it.name, it.per, D.stock[i][s.id] || 0, rolls(D.stock[i][s.id] || 0, it.per)])));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Stock');
+  const t = [['Time', 'Shop', 'Item', 'Type', 'Metres', 'Rolls']];
+  D.entries.filter((e) => isToday(e.ts)).forEach((e) => { const it = D.items[e.item]; t.push([fmtTime(e.ts), shopName(e.shop), it.name, e.type === 'out' ? 'Sale' : 'Stock in', e.m, rolls(e.m, it.per)]); });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(t), 'Today');
+  XLSX.writeFile(wb, 'Turkey Carpet Stock ' + new Date().toISOString().slice(0, 10) + '.xlsx');
+}
+function importExcel(file) {
+  const msg = $('#xmsg');
+  if (!window.XLSX) { msg.textContent = 'Excel tool still loading. Try again.'; return; }
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+      const head = (rows[0] || []).map((h) => String(h).toLowerCase());
+      const col = (words, dflt) => { const k = head.findIndex((h) => words.some((w) => h.includes(w))); return k >= 0 ? k : dflt; };
+      const cShop = col(['shop'], 0), cItem = col(['item', 'carpet'], 1), cPer = col(['per', 'roll'], 2), cStock = col(['stock', 'metre', 'meter'], 3);
+      let done = 0; const skipped = [];
+      rows.slice(1).forEach((row, n) => {
+        const sh = String(row[cShop]).trim().toUpperCase(), name = String(row[cItem]).trim().toUpperCase();
+        if (!sh && !name) return;
+        const shop = SHOPS.find((s) => s.name === sh || s.name.replace(/\s/g, '') === sh.replace(/\s/g, ''));
+        const stock = parseFloat(row[cStock]); const per = parseFloat(row[cPer]);
+        if (!shop || !name || isNaN(stock)) { skipped.push(n + 2); return; }
+        let i = D.items.findIndex((x) => x.name.replace(/\s/g, '') === name.replace(/\s/g, ''));
+        if (i < 0) { D.items.push({ name, per: per > 0 ? per : 25 }); D.stock.push({}); i = D.items.length - 1; }
+        else if (per > 0) D.items[i].per = per;
+        D.stock[i][shop.id] = r2(stock); done++;
+      });
+      if (!done) { msg.style.color = 'var(--red-text)'; msg.textContent = 'No rows loaded. Check the 4 columns: Shop, Item, Per Roll, Stock.'; return; }
+      D.sample = false; Store.save(D);
+      msg.style.color = 'var(--ink)';
+      msg.textContent = 'Loaded ' + done + ' rows.' + (skipped.length ? ' Skipped rows: ' + skipped.slice(0, 10).join(', ') + '.' : '');
+      toast('Stock updated from Excel');
+    } catch (err) { msg.style.color = 'var(--red-text)'; msg.textContent = 'Could not read this file.'; }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+/* ---------- render + events ---------- */
+function navHTML() {
+  const on = (s) => (S.screen === s ? 'on' : '');
+  const item = (scr, act, icon, label) => `<button class="${on(scr)}" data-act="${act}"><span class="nav-ic">${ic(icon, 21, 'currentColor', 2)}</span>${label}</button>`;
+  return `<nav class="nav">
+    ${item('home', 'home', 'home', 'Home')}
+    ${item('today', 'today', 'receipt', 'Today')}
+    <button class="nav-mid ${on('sale')}" data-act="sale" aria-label="Add sale"><span class="nav-big">${ic('plus', 24, '#fff', 2.6)}</span>Sale</button>
+    ${item('excel', 'excel', 'file', 'Excel')}
+    ${item('settings', 'settings', 'gear', 'Settings')}
+  </nav>`;
+}
+function render() {
+  const app = $('#app');
+  const body = S.screen === 'settings' ? settingsHTML() : S.screen === 'find' ? findHTML() : S.screen === 'login' ? loginHTML() : S.screen === 'sale' ? saleHTML() : S.screen === 'today' ? todayHTML() : S.screen === 'excel' ? excelHTML() : homeHTML();
+  document.body.className = S.screen === 'home' || S.screen === 'find' ? 'redpage' : '';
+  document.body.dataset.theme = (location.hash.match(/theme-(\d)/) || [])[1] || '5';
+  document.querySelector('meta[name=theme-color]').content = S.screen === 'home' || S.screen === 'find' ? '#F1F7FF' : '#F2F7FC';
+  app.innerHTML = body + navHTML();
+  if (S.screen === 'home') $('#cards').innerHTML = cardsHTML();
+  if (S.screen === 'sale') updateCalc();
+  animateIn();
+  S.anim = false;
+}
+
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act, id = b.dataset.id;
+  switch (act) {
+    case 'home': go('home'); break;
+    case 'today': if (S.shop) go('today'); else { S.next = 'today'; S.err = ''; go('login'); } break;
+    case 'excel': go('excel'); break;
+    case 'find': go('find'); break;
+    case 'settings': S.sub = null; go('settings'); break;
+    case 'sub': S.sub = id; go('settings'); break;
+    case 'setBack': S.sub = null; go('settings'); break;
+    case 'setLang': D.lang = id; Store.save(D); render(); break;
+    case 'setLogin': S.next = 'settings'; S.err = ''; go('login'); break;
+    case 'stShop': S.stShop = id; render(); break;
+    case 'noop': toast('Malayalam is coming soon'); break;
+    case 'fShop': S.fShop = id; S.anim = true; render(); break;
+    case 'fItem': S.fItem = +id; S.anim = true; render(); break;
+    case 'sale': if (S.shop) go('sale'); else { S.next = 'sale'; S.err = ''; go('login'); } break;
+    case 'logout': S.shop = ''; localStorage.removeItem('turkeyCarpet.user'); S.lu = ''; S.lp = ''; toast('Logged out'); if (S.screen === 'settings') render(); else go('home'); break;
+    case 'togglePw': S.showPw = !S.showPw; render(); break;
+    case 'refresh': S.spin += 360; S.anim = true; render(); break;
+    case 'showLow': S.screen = 'home'; S.sort = 'low'; S.q = ''; S.anim = true; render(); $('#cards').scrollIntoView({ behavior: 'smooth' }); break;
+    case 'viewChart': S.view = 'chart'; S.screen = 'home'; S.anim = true; render(); break;
+    case 'chartShop': { S.chartShop = id; S.anim = true; const y = window.scrollY; render(); window.scrollTo(0, y); const c = document.querySelector('[data-act=chartShop][data-id="' + id + '"]'); if (c) c.parentElement.scrollLeft = c.offsetLeft - 40; break; }
+    case 'openFind': S.fItem = +id; S.fShop = S.chartShop; S.fq = ''; go('find'); break;
+    case 'viewAll': S.view = 'all'; S.screen = 'home'; S.anim = true; render(); break;
+    case 'viewShop': S.view = 'shop'; S.screen = 'home'; S.anim = true; render(); if (b.dataset.scroll) $('#cards').scrollIntoView({ behavior: 'smooth' }); break;
+    case 'pickShopView': { S.shopSel = id; S.anim = true; const y = window.scrollY; render(); window.scrollTo(0, y); const c = document.querySelector('[data-act=pickShopView][data-id="' + id + '"]'); if (c) c.parentElement.scrollLeft = c.offsetLeft - 40; break; }
+    case 'sort': S.sort = id; S.anim = true; render(); break;
+    case 'toggle': S.open[id] = !S.open[id]; $('#cards').innerHTML = cardsHTML(); animateIn(); break;
+    case 'mode': S.mode = id; render(); break;
+    case 'pickItem': S.item = +id; render(); break;
+    case 'add': {
+      const d = id === 'roll' ? D.items[S.item].per : parseFloat(id);
+      S.meters = String(Math.max(0, r2((parseFloat(S.meters) || 0) + d)));
+      $('#meters').value = S.meters; updateCalc(); break;
+    }
+    case 'clear': S.meters = ''; $('#meters').value = ''; updateCalc(); break;
+    case 'save': {
+      const c = calcState();
+      if (!S.shop) { toast('Choose your shop first'); break; }
+      if (c.n <= 0) { toast('Enter the metres'); break; }
+      if (c.over) break;
+      D.stock[S.item][S.shop] = c.after;
+      D.entries.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ts: Date.now(), shop: S.shop, item: S.item, m: c.n, type: S.mode });
+      D.entries = D.entries.filter((e) => Date.now() - e.ts < 1000 * 60 * 60 * 24 * 60);
+      Store.save(D);
+      toast('Saved. ' + c.it.name + ' in ' + shopName(S.shop) + ' is now ' + rolls(c.after, c.it.per));
+      S.meters = ''; render(); break;
+    }
+    case 'del': {
+      const e = D.entries.find((x) => x.id === id); if (!e) break;
+      const it = D.items[e.item];
+      if (S.armDel !== id) { S.armDel = id; render(); toast('Tap the red bin again to delete'); break; }
+      S.armDel = null;
+      D.stock[e.item][e.shop] = r2((D.stock[e.item][e.shop] || 0) + (e.type === 'out' ? e.m : -e.m));
+      D.entries = D.entries.filter((x) => x.id !== id); Store.save(D); toast('Entry deleted'); render(); break;
+    }
+    case 'download': downloadExcel(); break;
+  }
+});
+document.addEventListener('input', (ev) => {
+  if (ev.target.id === 'q') { S.q = ev.target.value; $('#cards').innerHTML = cardsHTML(); animateIn(); }
+  if (ev.target.id === 'meters') { S.meters = ev.target.value; updateCalc(); }
+  if (ev.target.id === 'lu') S.lu = ev.target.value;
+  if (ev.target.id === 'fq') {
+    S.fq = ev.target.value; const q = S.fq.trim().toUpperCase();
+    const hit = D.items.findIndex((x) => x.name.includes(q));
+    if (q && hit >= 0 && !D.items[S.fItem].name.includes(q)) S.fItem = hit;
+    const pos = ev.target.selectionStart; render(); const f = $('#fq'); f.focus(); try { f.setSelectionRange(pos, pos); } catch (e) {}
+  }
+  if (ev.target.id === 'lp') S.lp = ev.target.value;
+});
+document.addEventListener('change', (ev) => {
+  if (ev.target.id === 'xfile' && ev.target.files[0]) importExcel(ev.target.files[0]);
+  if (ev.target.id === 'stItem') S.stItem = ev.target.value;
+});
+
+document.addEventListener('submit', (ev) => {
+  const id = ev.target.id;
+  if (id === 'fItemAdd' || id === 'fShopAdd' || id === 'fStockAdd') {
+    ev.preventDefault();
+    const f = new FormData(ev.target);
+    if (id === 'fItemAdd') {
+      const name = String(f.get('name')).trim().toUpperCase(), per = parseFloat(f.get('per'));
+      if (!name || !(per > 0)) return;
+      if (D.items.some((x) => x.name === name)) { toast(name + ' already exists'); return; }
+      D.items.push({ name, per }); D.stock.push({}); Store.save(D); toast(name + ' added'); render();
+    }
+    if (id === 'fShopAdd') {
+      const name = String(f.get('name')).trim().toUpperCase(), user = String(f.get('user')).trim().toLowerCase(), pass = String(f.get('pass'));
+      if (!name || !user || pass.length < 4) return;
+      if (SHOPS.some((x) => x.name === name)) { toast(name + ' already exists'); return; }
+      if (D.logins[user]) { toast('Username ' + user + ' is taken'); return; }
+      let n = SHOPS.length + 1; while (SHOPS.some((x) => x.id === 's' + n)) n++;
+      const sid = 's' + n;
+      SHOPS.push({ id: sid, name, dot: DOTS[(n - 1) % DOTS.length] }); D.logins[user] = [sid, pass];
+      Store.save(D); toast(name + ' added'); render();
+    }
+    if (id === 'fStockAdd') {
+      const shop = S.stShop || S.shop || SHOPS[0].id, i = +f.get('item'), it = D.items[i];
+      const m = r2((parseFloat(f.get('rolls')) || 0) * it.per + (parseFloat(f.get('extra')) || 0));
+      if (m <= 0) { toast('Enter rolls or metres'); return; }
+      D.stock[i][shop] = r2((D.stock[i][shop] || 0) + m);
+      D.entries.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ts: Date.now(), shop, item: i, m, type: 'in' });
+      Store.save(D); toast('Added ' + rolls(m, it.per) + ' of ' + it.name + ' to ' + shopName(shop) + '. Now ' + rolls(D.stock[i][shop], it.per)); render();
+    }
+    return;
+  }
+  if (id !== 'loginForm') return;
+  ev.preventDefault();
+  const u = S.lu.trim().toLowerCase(), hit = D.logins[u];
+  if (hit && hit[1] === S.lp) {
+    S.shop = hit[0]; localStorage.setItem('turkeyCarpet.user', hit[0]); S.lp = ''; S.err = '';
+    toast('Logged in as ' + shopName(hit[0])); go(S.next || 'sale');
+  } else { S.err = 'Wrong username or password.'; render(); }
+});
+
+render();
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
