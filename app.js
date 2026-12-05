@@ -344,7 +344,7 @@ function buildHero(h, key) {
 function homeHTML() {
   return `
   <div style="padding:12px 14px 0;display:flex;flex-direction:column;gap:12px">
-    <div style="position:relative;height:170px;border-radius:22px;overflow:hidden;box-shadow:0 16px 36px rgba(11,11,12,.18)">
+    <div style="position:relative;height:240px;border-radius:22px;overflow:hidden;box-shadow:0 16px 36px rgba(11,11,12,.18)">
       <img src="hero.jpg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 60%;animation:heroZoom 1.4s ease both">
       <div style="position:absolute;inset:0;background:#1F4FD8;mix-blend-mode:multiply;opacity:.55"></div><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,30,80,.15) 0%,rgba(12,30,80,.35) 50%,rgba(8,18,44,.92) 100%)"></div>
       <div style="position:absolute;left:16px;right:16px;bottom:16px;color:#fff;display:flex;justify-content:space-between;align-items:flex-end;gap:10px">
