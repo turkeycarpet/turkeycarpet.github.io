@@ -587,17 +587,24 @@ function findHTML() {
         <input id="fq" type="search" placeholder="Search carpet…" value="${esc(S.fq)}" style="flex:1;min-width:0;border:0;outline:none;background:transparent;padding:12px 0;font-size:16px">
       </label>
     </div>
-    <div style="display:grid;grid-auto-flow:column;grid-auto-columns:minmax(64px,1fr);gap:4px;overflow-x:auto">${shopsBtn.map((s) => {
-      const on = S.fShop === s.id;
-      return `<button data-act="fShop" data-id="${s.id}" style="border:0;background:transparent;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px">
-        <span class="num" style="width:56px;height:56px;border-radius:28px;background:${on ? 'var(--red)' : '#fff'};color:${on ? '#fff' : 'var(--ink)'};border:3px solid ${on ? 'var(--ink)' : '#fff'};display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;transition:background .2s">${s.short}</span>
-        <span style="font-size:11px;font-weight:700">${esc(s.name)}</span></button>`;
-    }).join('')}</div>
-    <div id="fitems" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${D.items.map((x, k) => {
-      if (q && !x.name.includes(q)) return '';
-      const on = k === S.fItem, low = tot(k) < x.per * 2;
-      return `<button data-act="fItem" data-id="${k}" style="border:1.5px solid ${on ? 'var(--ink)' : '#fff'};border-radius:12px;background:${on ? 'var(--ink)' : '#fff'};color:${on ? '#fff' : 'var(--ink)'};padding:10px 6px;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:5px">${esc(x.name)}${low ? '<span style="width:6px;height:6px;border-radius:3px;background:var(--red)"></span>' : ''}</button>`;
-    }).join('') || '<div class="muted" style="grid-column:1/-1;text-align:center;font-size:14px;padding:10px">No carpet matches.</div>'}</div>
+    <div class="card" style="display:flex;flex-direction:column;gap:14px;padding:16px">
+      <div>
+        <div class="row" style="gap:6px;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.08em;margin-bottom:8px">${ic('store', 14, 'currentColor', 2.2)}SHOP</div>
+        <div style="display:flex;flex-wrap:wrap;gap:7px">${[{ id: 'all', name: 'All shops', dot: 'linear-gradient(135deg,#E30613,#1F4FD8)' }].concat(SHOPS).map((s) => {
+          const on = S.fShop === s.id;
+          return `<button data-act="fShop" data-id="${s.id}" style="display:flex;align-items:center;gap:7px;border-radius:999px;padding:8px 13px;font-size:13px;font-weight:700;border:1.5px solid ${on ? 'transparent' : 'var(--pillBd)'};background:${on ? 'var(--sel)' : 'var(--surface)'};color:${on ? '#fff' : 'var(--ink)'};box-shadow:${on ? '0 6px 14px var(--selShadow)' : 'none'};transition:all .2s">
+            <span style="width:9px;height:9px;border-radius:5px;background:${s.dot};box-shadow:0 0 0 2px ${on ? 'rgba(255,255,255,.85)' : '#fff'}"></span>${esc(s.name)}</button>`;
+        }).join('')}</div>
+      </div>
+      <div style="border-top:1px solid #EEF3F8;padding-top:12px">
+        <div class="row" style="gap:6px;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.08em;margin-bottom:8px">${ic('roll', 14, 'currentColor', 2.2)}CARPET</div>
+        <div id="fitems" style="display:flex;flex-wrap:wrap;gap:6px">${D.items.map((x, k) => {
+          if (q && !x.name.includes(q)) return '';
+          const on = k === S.fItem, low = tot(k) < x.per * 2;
+          return `<button data-act="fItem" data-id="${k}" style="display:flex;align-items:center;gap:5px;border-radius:10px;padding:7px 10px;font-size:12px;font-weight:700;border:1.5px solid ${on ? 'var(--ink)' : 'var(--pillBd)'};background:${on ? 'var(--ink)' : 'var(--surface2)'};color:${on ? '#fff' : 'var(--ink)'}">${esc(x.name)}${low ? '<span style="width:6px;height:6px;border-radius:3px;background:var(--red)"></span>' : ''}</button>`;
+        }).join('') || '<div class="muted" style="text-align:center;font-size:14px;padding:6px;width:100%">No carpet matches.</div>'}</div>
+      </div>
+    </div>
     <div class="card fade" style="border-radius:26px;padding:20px;display:flex;flex-direction:column;gap:16px;box-shadow:0 12px 30px rgba(142,20,0,.12)">
       <div class="row" style="justify-content:space-between">
         <div><div style="font-size:11px;font-weight:700;letter-spacing:.16em;color:var(--red-text)">${idx < 0 ? 'ALL ' + SHOPS.length + ' SHOPS' : esc(SHOPS[idx].name)}</div>
