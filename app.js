@@ -909,6 +909,12 @@ function setSubHTML() {
           <label style="${lbl}">Extra metres<input name="extra" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0" style="${field}"></label>
         </div>
         <button class="btn" type="submit" style="background:var(--red);color:#fff">${ic('up', 18, 'currentColor', 2.6)}Add to stock</button>
+      </form>
+      <form id="fStockSetAll" class="card" style="display:flex;flex-direction:column;gap:12px">
+        <b style="font-size:16px">Set all carpets to one amount</b>
+        <div class="muted" style="font-size:13px">${S.shop ? 'For ' + esc(shopName(S.shop)) + ' (the shop you are logged in as). Every carpet in this shop becomes this many metres.' : 'Log in as a shop first.'}</div>
+        <label style="${lbl}">Metres for each carpet<input name="m" type="number" inputmode="decimal" min="0" step="0.5" value="200" style="${field}"></label>
+        <button class="btn" type="submit" style="background:var(--ink);color:#fff">${ic('check', 18, 'currentColor', 2.6)}Set all in ${S.shop ? esc(shopName(S.shop)) : 'my shop'}</button>
       </form></main>`;
   }
   if (sb === 'sales') {
@@ -1222,6 +1228,27 @@ document.addEventListener('submit', (ev) => {
         applySnap(j); toast('Added ' + rolls(m, it.per) + ' of ' + it.name + ' to ' + shopName(shop) + '. Now ' + rolls(D.stock[i][shop] || 0, it.per)); render();
       }).catch((e) => toast(/fetch|network|json/i.test(e.message) ? 'No internet. Not saved.' : e.message));
     }
+    return;
+  }
+  if (id === 'fStockSetAll') {
+    ev.preventDefault();
+    const target = r2(parseFloat(new FormData(ev.target).get('m')));
+    if (!(target >= 0)) { toast('Enter the metres'); return; }
+    if (!S.shop || !Cloud.auth()) { toast('Log in first'); S.next = 'settings'; go('login'); return; }
+    const btn = ev.target.querySelector('[type=submit]'); if (btn.disabled) return; btn.disabled = true;
+    (async () => {
+      let done = 0;
+      try {
+        for (let i = 0; i < D.items.length; i++) {
+          const now = r2(D.stock[i][S.shop] || 0), diff = r2(target - now);
+          btn.textContent = 'Saving ' + (i + 1) + ' / ' + D.items.length + '…';
+          if (!diff) continue;
+          const j = await Cloud.post({ action: 'entry', item: D.items[i].name, m: Math.abs(diff), type: diff > 0 ? 'in' : 'out' });
+          applySnap(j); done++;
+        }
+        toast('Done. Every carpet in ' + shopName(S.shop) + ' is now ' + target + ' m'); render();
+      } catch (e) { toast((/fetch|network|json/i.test(e.message) ? 'No internet. ' : e.message + '. ') + done + ' saved, try again for the rest.'); btn.disabled = false; btn.textContent = 'Try again'; }
+    })();
     return;
   }
   if (id !== 'loginForm') return;
