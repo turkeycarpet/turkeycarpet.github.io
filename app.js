@@ -620,8 +620,8 @@ function cardsHTML() {
   return order.map((i, k) => {
     const it = D.items[i], total = totalOf(i), { r, x } = split(total, it.per), low = isLow(i);
     let pills = '';
-    for (let j = 0; j < Math.min(r, 24); j++) pills += `<div class="pill"><i data-w="100%" style="background:var(--barFull);transition-delay:${j * 20}ms"></i></div>`;
-    if (x > 0 && r < 24) pills += `<div class="pill"><i data-w="${Math.round((x / it.per) * 100)}%" style="background:var(--red);transition-delay:${Math.min(r, 24) * 20}ms"></i></div>`;
+    for (let j = 0; j < Math.min(r, 12); j++) pills += `<div class="pill"><i data-w="100%" style="background:var(--barFull);transition-delay:${j * 20}ms"></i></div>`;
+    if (x > 0 && r < 12) pills += `<div class="pill"><i data-w="${Math.round((x / it.per) * 100)}%" style="background:var(--ink);transition-delay:${Math.min(r, 12) * 20}ms"></i></div>`;
     const allT = SHOPS.reduce((a, s) => a + (D.stock[i][s.id] || 0), 0) || 1;
     const open = !!S.open[i];
     return `<div class="card fade" style="display:flex;flex-direction:column;gap:10px;animation-delay:${Math.min(k, 8) * 60}ms">
@@ -638,19 +638,19 @@ function cardsHTML() {
         <div class="num" style="line-height:1"><span data-count="${total}" style="font-size:36px;font-weight:700">${total}</span><span class="muted" style="font-size:15px;font-weight:600"> mtr</span></div>
         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">
           <div class="row num" style="gap:5px;font-size:15.5px;font-weight:700">${ic('roll', 15)}${total <= 0 ? 'Out of stock' : r + (r === 1 ? ' roll' : ' rolls')}</div>
-          ${x > 0 ? `<div class="row" style="gap:5px;font-size:12px;font-weight:700;color:var(--red-text)">${ic('scissors', 14)}+ ${x} mtr cut roll</div>` : ''}
+          ${x > 0 ? `<div class="row" style="gap:5px;font-size:12px;font-weight:700;color:var(--ink)">${ic('scissors', 14)}+ ${x} mtr cut roll</div>` : ''}
         </div>
       </div>
-      <div class="row" style="flex-wrap:wrap;gap:4px">${pills}${r > 24 ? `<span class="muted" style="font-size:12px;font-weight:700">+${r - 24} rolls</span>` : ''}</div>
+      <div class="row" style="flex-wrap:wrap;gap:4px;align-items:center">${pills}${r > 12 ? `<span class="muted" style="font-size:11.5px;font-weight:700;margin-left:4px">+${r - 12} more</span>` : ''}</div>
       ${colsOf(i).length ? (() => { const cs = colsOf(i), ids = S.view === 'shop' ? [S.shopSel] : SHOPS.map((s) => s.id), co = !!S.copen[i], mx = Math.max(1, ...cs.map((c) => cAmt(i, c, ids)));
         return `<button data-act="ctoggle" data-id="${i}" aria-expanded="${co}" style="border:0;border-top:1px solid var(--pillBd);background:transparent;color:var(--ink);padding:10px 0 0;display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700">
           <span style="display:flex">${cs.slice(0, 6).map((c, k) => `<span style="width:14px;height:14px;border-radius:7px;background:${chex(c)};border:2px solid #fff;margin-left:${k ? -4 : 0}px"></span>`).join('')}</span>
           <span style="flex:1;text-align:left">${co ? 'Hide colours' : cs.length + (cs.length === 1 ? ' colour' : ' colours') + ' · see stock'}</span>
           ${ic('chev', 18, '#E30613', 2.4, `style="transform:rotate(${co ? 180 : 0}deg);transition:transform .3s"`)}</button>
         ${co ? `<div style="display:flex;flex-direction:column;gap:8px">${cs.map((c) => { const m = cAmt(i, c, ids), rr = Math.floor(m / it.per + 1e-9), xx = r2(m - rr * it.per), lowc = m < it.per;
-          let pl = ''; for (let k = 0; k < Math.min(rr, 16); k++) pl += `<span style="width:22px;height:9px;border-radius:5px;background:${chex(c)}"></span>`;
-          if (xx > 0) pl += `<span style="width:22px;height:9px;border-radius:5px;background:${chex(c)}33;overflow:hidden;display:inline-block"><span style="display:block;height:100%;width:${Math.round((xx / it.per) * 100)}%;background:${chex(c)}"></span></span>`;
-          if (rr > 16) pl += `<span class="muted" style="font-size:11px;font-weight:700">+${rr - 16}</span>`;
+          let pl = ''; for (let k = 0; k < Math.min(rr, 8); k++) pl += `<span style="width:12px;height:7px;border-radius:4px;background:${chex(c)}"></span>`;
+          if (xx > 0 && rr < 8) pl += `<span style="width:12px;height:7px;border-radius:4px;background:${chex(c)}33;overflow:hidden;display:inline-block"><span style="display:block;height:100%;width:${Math.round((xx / it.per) * 100)}%;background:${chex(c)}"></span></span>`;
+          if (rr > 8) pl += `<span class="muted" style="font-size:10.5px;font-weight:700">+${rr - 8}</span>`;
           return `<div style="border-radius:16px;padding:11px 12px;background:#fff;display:flex;flex-direction:column;gap:8px;box-shadow:0 2px 6px rgba(31,79,216,.06)">
             <div class="row" style="gap:10px"><span style="width:26px;height:26px;flex:none;border-radius:9px;background:${chex(c)};box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)"></span><b style="flex:1;font-size:15px">${esc(c)}</b>
               <span class="num" style="font-size:16px;font-weight:700;color:var(--ink)">${m <= 0 ? 'Out of stock' : rr ? rr + (rr === 1 ? ' roll' : ' rolls') + (xx ? ` <span style="font-size:11.5px;font-weight:700">+ ${xx} mtr</span>` : '') : `<span style="font-size:11.5px">${xx} mtr</span>`}</span></div>
