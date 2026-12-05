@@ -203,11 +203,8 @@ const ILL = {
     ${[32, 92, 152].map((x) => `<rect x="${x}" y="20" width="46" height="34" rx="2" fill="#2C3440"/><rect x="${x + 3}" y="23" width="19" height="28" fill="#5EB3F2"/><rect x="${x + 24}" y="23" width="19" height="28" fill="#4AA3E8"/>`).join('')}
     <rect x="12" y="64" width="206" height="30" rx="3" fill="#8A939E"/>
     <rect x="12" y="91" width="206" height="4" fill="#6E7781"/>
-    <text x="22" y="80" font-family="Space Grotesk,Arial" font-weight="700" font-size="15" fill="#F5C518" letter-spacing=".5">TURKEY</text>
-    <text x="20" y="90" font-family="Arial" font-weight="700" font-size="7.5" fill="#fff" letter-spacing=".4">carpet centre</text>
-    <path d="M110 68c10 2 13 12 6 19-4 4-10 5-15 4 5-2 8-6 8-11 0-5-2-9 1-12z" fill="#F5C518"/><path d="M110 68c-3 4-3 9 0 13l-6 9c-3-6-1-16 6-22z" fill="#fff"/>
-    <text x="132" y="80" font-family="Noto Sans Malayalam,Arial" font-weight="700" font-size="12" fill="#F5C518">തുർക്കി</text>
-    <text x="134" y="90" font-family="Noto Sans Malayalam,Arial" font-weight="700" font-size="7" fill="#fff">കാർപ്പറ്റ് സെന്റർ</text>
+    <rect x="50" y="66" width="130" height="25" rx="5" fill="#fff"/>
+    <image href="logo-wide.png" x="55" y="67.5" width="120" height="22" preserveAspectRatio="xMidYMid meet"/>
     <rect x="16" y="95" width="198" height="55" fill="#6B737D"/>
     <rect x="20" y="99" width="54" height="40" fill="#3A4350"/>${['#E05A47', '#3E7BD1', '#2F9E5C', '#F0C93B'].map((c, k) => `<rect x="${24 + k * 12}" y="${118 - (k % 2) * 4}" width="10" height="${20 + (k % 2) * 4}" rx="2" fill="${c}"/>`).join('')}
     <rect x="20" y="139" width="54" height="6" fill="#F2B705"/>
