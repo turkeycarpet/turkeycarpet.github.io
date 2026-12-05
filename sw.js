@@ -1,4 +1,4 @@
-const CACHE = 'turkey-carpet-v2';
+const CACHE = 'turkey-carpet-v3';
 const FILES = ['./', 'index.html', 'app.js', 'logo.png', 'logo-wide.png', 'hero.jpg', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {

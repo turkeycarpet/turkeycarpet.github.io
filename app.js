@@ -189,7 +189,7 @@ function homeHTML() {
       ${tile('today', 'Today Sale', 'Sales & stock in today', 'receipt', 'var(--mono)', '#fff', 'rgba(159,211,255,.16)', '#9FD3FF')}
       ${tile('sale', 'Add Sale', 'Sale or stock in', 'plus', 'var(--red)', '#fff', 'rgba(255,255,255,.18)', '#fff')}
       ${tile('viewShop', 'Shop-wise Stock', SHOPS.length + ' shops', 'store', 'var(--blue)', '#0B0B0C', 'rgba(255,255,255,.55)', '#0B0B0C')}
-      ${tile('excel', 'Excel', 'Upload / download', 'file', 'var(--surface)', 'var(--ink)', 'var(--surface2)', 'currentColor', 'border:1.5px solid var(--pillBd);')}
+      ${tile('items', 'Items', D.items.length + ' carpet items', 'roll', 'var(--surface)', 'var(--ink)', 'var(--surface2)', 'currentColor', 'border:1.5px solid var(--pillBd);')}
     </div>
   </main>`;
 }
@@ -693,6 +693,32 @@ function setSubHTML() {
   return '';
 }
 
+/* ---------- ITEMS ---------- */
+function itemsHTML() {
+  const tot = (i) => SHOPS.reduce((a, s) => a + (D.stock[i][s.id] || 0), 0);
+  return `
+  <header class="dark">
+    <div class="row" style="gap:12px">
+      <button class="icon-btn back" data-act="home" aria-label="Back">${ic('back', 20, 'currentColor', 2.2)}</button>
+      <div style="flex:1"><div class="eyebrow">TURKEY CARPET</div><h1 class="h1">Items</h1></div>
+      <span class="muted" style="font-size:13px;font-weight:700">${D.items.length} items</span>
+    </div>
+  </header>
+  <main style="padding:16px;display:flex;flex-direction:column;gap:12px">
+    <div class="card" style="padding:4px 16px">${D.items.map((x, i) => { const m = r2(tot(i)), low = m < x.per * 2;
+      return `<div class="list-item">
+        <span class="num" style="width:38px;height:38px;flex:none;border-radius:12px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">${esc(mono(x.name))}</span>
+        <span style="flex:1;min-width:0"><b style="display:block;font-size:15px">${esc(x.name)}</b><span class="muted" style="font-size:12px">${x.per} m per roll</span></span>
+        <span style="text-align:right"><b style="display:block;font-size:13px;color:${low ? '#E30613' : 'var(--ink)'}">${rolls(m, x.per)}</b><span class="muted" style="font-size:11px">${m} m total</span></span></div>`; }).join('')}</div>
+    <form id="fItemAdd" class="card" style="display:flex;flex-direction:column;gap:12px">
+      <b style="font-size:16px">${ic('plus', 16, 'currentColor', 2.6)} Add item</b>
+      <label style="${lbl}">Item name<input name="name" required autocapitalize="characters" placeholder="e.g. TABRIZ" style="${field}"></label>
+      <label style="${lbl}">Metres per roll<input name="per" type="number" inputmode="decimal" min="1" step="0.5" required placeholder="25" style="${field}"></label>
+      <button class="btn" type="submit" style="background:var(--red);color:#fff">${ic('plus', 18, 'currentColor', 2.6)}Add item</button>
+    </form>
+  </main>`;
+}
+
 /* ---------- EXCEL ---------- */
 function excelHTML() {
   return `
@@ -775,13 +801,13 @@ function navHTML() {
     ${item('home', 'home', 'home', 'Home')}
     ${item('today', 'today', 'receipt', 'Today')}
     <button class="nav-mid ${on('sale')}" data-act="sale" aria-label="Add sale"><span class="nav-big">${ic('plus', 24, '#fff', 2.6)}</span>Sale</button>
-    ${item('excel', 'excel', 'file', 'Excel')}
+    ${item('items', 'items', 'roll', 'Items')}
     ${item('settings', 'settings', 'gear', 'Settings')}
   </nav>`;
 }
 function render() {
   const app = $('#app');
-  const body = S.screen === 'settings' ? settingsHTML() : S.screen === 'find' ? findHTML() : S.screen === 'login' ? loginHTML() : S.screen === 'sale' ? saleHTML() : S.screen === 'today' ? todayHTML() : S.screen === 'excel' ? excelHTML() : homeHTML();
+  const body = S.screen === 'settings' ? settingsHTML() : S.screen === 'find' ? findHTML() : S.screen === 'login' ? loginHTML() : S.screen === 'sale' ? saleHTML() : S.screen === 'today' ? todayHTML() : S.screen === 'items' ? itemsHTML() : homeHTML();
   document.body.className = S.screen === 'home' || S.screen === 'find' ? 'redpage' : '';
   document.body.dataset.theme = (location.hash.match(/theme-(\d)/) || [])[1] || '5';
   document.querySelector('meta[name=theme-color]').content = S.screen === 'home' || S.screen === 'find' ? '#F1F7FF' : '#F2F7FC';
@@ -798,7 +824,7 @@ document.addEventListener('click', (ev) => {
   switch (act) {
     case 'home': go('home'); break;
     case 'today': if (S.shop) go('today'); else { S.next = 'today'; S.err = ''; go('login'); } break;
-    case 'excel': go('excel'); break;
+    case 'items': go('items'); break;
     case 'find': go('find'); break;
     case 'settings': S.sub = null; go('settings'); break;
     case 'sub': S.sub = id; go('settings'); break;
