@@ -432,7 +432,6 @@ function buildHero(h, key) {
   let title = (row && row.querySelector('h1') || {}).textContent || '';
   const subEl = row && row.querySelector('.hero-sub');
   let sub = subEl ? subEl.textContent : (HERO[key] || [])[8] || '';
-  if (key === 'sale') { title = 'Add Sale'; sub = shopName(S.shop) + ' · sale or stock in'; }
   const extras = [...h.children].slice(1);
   h.className = 'hero2';
   const hb = (HERO[key] || HERO.settings)[1];
@@ -747,12 +746,7 @@ function findHTML() {
 /* ---------- SALE ---------- */
 function pageHead(kind) {
   const out = kind === 'out', today = D.entries.filter((e) => isToday(e.ts) && e.shop === S.shop && e.type === (out ? 'out' : 'in')).reduce((a, e) => a + e.m, 0);
-  const d = new Date().toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
-  return `<div class="phead ${out ? 'ph-red' : 'ph-blue'}">
-    <span class="ph-ic">${ic(out ? 'down' : 'up', 24, '#fff', 2.6)}</span>
-    <div style="flex:1;min-width:0"><div class="ph-eye">${esc(shopName(S.shop))} · ${d}</div><h1>${out ? 'Add Sale' : 'Stock In'}</h1></div>
-    <div class="ph-stat"><span>Today</span><b class="num">${today ? (out ? '−' : '+') : ''}${r2(today)}<small> mtr</small></b></div>
-  </div>`;
+  return `<header class="dark"><div class="row" style="gap:12px"><div style="flex:1"><h1 class="h1">${out ? 'Add Sale' : 'Stock In'}</h1><div class="hero-sub">${esc(shopName(S.shop))} · Today ${today ? (out ? '−' : '+') : ''}${r2(today)} mtr</div></div></div></header>`;
 }
 function saleHTML() {
   const out = S.mode === 'out', has = S.item >= 0 && !!D.items[S.item], it = has ? D.items[S.item] : null, cs = has ? colsOf(S.item) : [];
@@ -822,27 +816,25 @@ function todayHTML() {
       <span class="row" style="gap:6px;font-size:12px;font-weight:700;letter-spacing:.06em">${ic(o ? 'down' : 'up', 14, 'currentColor', 2.8)}${o ? 'SALES' : 'STOCK IN'}</span>
       <span class="num" style="font-size:28px;font-weight:700;line-height:1.1">${sumOf(t) ? (o ? '−' : '+') : ''}${sumOf(t)}<small style="font-size:13px"> mtr</small></span>
       <span style="font-size:11.5px;opacity:.85">${cntOf(t)} ${cntOf(t) === 1 ? 'entry' : 'entries'}</span></button>`; };
-  return `<div class="phead ph-navy" style="flex-direction:column;align-items:stretch;gap:14px">
-    <div class="row" style="justify-content:space-between"><div><div class="ph-eye">${esc(shopName(S.shop))}</div><h1>Today</h1><div style="font-size:12.5px;color:#CFE2FF;margin-top:2px">${d}</div></div>
-      <span class="ph-ic" style="width:46px;height:46px">${ic('receipt', 22, '#fff', 2.2)}</span></div>
+  return `<header class="dark"><div class="row" style="gap:12px"><div style="flex:1"><h1 class="h1">Today</h1><div class="hero-sub">${esc(shopName(S.shop))} · ${d}</div></div></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${tcard('out')}${tcard('in')}</div>
-  </div>
+  </header>
   <main style="padding:14px;display:flex;flex-direction:column;gap:12px">
-    <div class="row" style="justify-content:space-between;margin:2px 4px 0"><b style="font-size:16px;color:${out ? 'var(--red-text)' : '#1F4FD8'}">${out ? 'Sales' : 'Stock In'} · by carpet</b><span class="muted" style="font-size:12.5px">${groups.length} ${groups.length === 1 ? 'carpet' : 'carpets'} · ${tot} mtr</span></div>
+    <div class="row" style="justify-content:space-between;margin:2px 4px 0"><b style="font-size:16px;color:var(--ink)">${out ? 'Sales' : 'Stock In'} · by carpet</b><span class="muted" style="font-size:12.5px">${groups.length} ${groups.length === 1 ? 'carpet' : 'carpets'} · ${tot} mtr</span></div>
     ${tot ? `<div style="display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px">${groups.map((g, k) => `<div style="flex:${g.m};background:${segC[k % segC.length]}"></div>`).join('')}</div>` : ''}
     ${groups.length ? groups.map((g) => {
       const it = D.items[g.item] || { name: '?', per: 25 };
       return `<div class="tgrp ${out ? 'tr' : 'tb'}">
         <div class="row" style="justify-content:space-between;gap:10px"><div class="row" style="gap:10px"><span class="num fmono" style="background:var(--m${(g.item % 5) + 1},#2F7BFF)">${esc(mono(it.name))}</span><div><b style="font-size:15.5px">${esc(it.name)}</b><div class="muted" style="font-size:12px">${g.es.length} ${g.es.length === 1 ? 'entry' : 'entries'} · ${rolls(g.m, it.per)}</div></div></div>
-          <div class="num" style="font-size:19px;font-weight:700;color:${out ? 'var(--red-text)' : '#1F4FD8'}">${out ? '−' : '+'}${g.m}<small style="font-size:12px"> mtr</small></div></div>
-        <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">${g.es.map((e) => { const arm = S.armDel === e.id;
-          return `<div class="row" style="gap:10px;background:#fff;border-radius:12px;padding:8px 8px 8px 11px">${e.colour ? dot(e.colour, 12) : ic(out ? 'down' : 'up', 14, out ? '#E30613' : '#1F4FD8', 2.6)}<b style="font-size:13.5px;flex:1">${esc(e.colour || (out ? 'Sale' : 'Stock in'))}</b><span class="muted" style="font-size:11.5px">${fmtTime(e.ts)}</span><b class="num" style="font-size:14px;color:${out ? 'var(--red-text)' : '#1F4FD8'};min-width:64px;text-align:right">${out ? '−' : '+'}${e.m} mtr</b>
-            <button class="icon-btn" data-act="del" data-id="${e.id}" aria-label="${arm ? 'Tap again to delete' : 'Delete'}" style="width:32px;height:32px;background:${arm ? 'var(--red)' : 'transparent'};color:${arm ? '#fff' : 'var(--muted)'}">${ic('trash', 15)}</button></div>`; }).join('')}</div>
+          <div class="num" style="font-size:19px;font-weight:700;color:var(--ink)">${out ? '−' : '+'}${g.m}<small style="font-size:12px"> mtr</small></div></div>
+        ${(() => { const ok = tab + g.item, op = !!(S.tOpen || {})[ok], cl = [...new Set(g.es.map((e) => e.colour).filter(Boolean))];
+          return `<button data-act="tOpen" data-id="${ok}" aria-expanded="${op}" style="width:100%;margin-top:10px;border:0;border-top:1px solid rgba(15,30,61,.08);background:transparent;color:var(--ink);padding:9px 0 0;display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700">
+            ${cl.length ? `<span style="display:flex">${cl.slice(0, 6).map((c, k) => `<span style="width:14px;height:14px;border-radius:7px;background:${chex(c)};border:2px solid #fff;margin-left:${k ? -4 : 0}px"></span>`).join('')}</span>` : ''}
+            <span style="flex:1;text-align:left">${op ? 'Hide' : cl.length ? cl.length + (cl.length === 1 ? ' colour' : ' colours') : 'See entries'}</span>${ic('chev', 18, '#E30613', 2.4, `style="transform:rotate(${op ? 180 : 0}deg);transition:transform .3s"`)}</button>
+        ${op ? `<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${g.es.map((e) => { const arm = S.armDel === e.id;
+          return `<div class="row" style="gap:10px;background:#fff;border-radius:12px;padding:8px 8px 8px 11px">${e.colour ? dot(e.colour, 12) : ''}<b style="font-size:13.5px;flex:1">${esc(e.colour || 'No colour')}</b><span class="muted" style="font-size:11.5px">${fmtTime(e.ts)}</span><b class="num" style="font-size:14px;color:var(--ink);min-width:64px;text-align:right">${out ? '−' : '+'}${e.m} mtr</b>
+            <button class="icon-btn" data-act="del" data-id="${e.id}" aria-label="${arm ? 'Tap again to delete' : 'Delete'}" style="width:32px;height:32px;background:${arm ? 'var(--red)' : 'transparent'};color:${arm ? '#fff' : 'var(--muted)'}">${ic('trash', 15)}</button></div>`; }).join('')}</div>` : ''}`; })()}
       </div>`; }).join('') : `<div class="card muted" style="text-align:center;padding:26px;font-size:14px">${out ? 'No sales yet today.' : 'No stock in yet today.'}</div>`}
-    <div class="tsum">
-      <div><span>Total sales</span><b class="num" style="color:var(--red-text)">${sumOf('out') ? '−' : ''}${sumOf('out')} mtr</b><small>${cntOf('out')} entries</small></div>
-      <div><span>Total stock in</span><b class="num" style="color:#1F4FD8">${sumOf('in') ? '+' : ''}${sumOf('in')} mtr</b><small>${cntOf('in')} entries</small></div>
-    </div>
     <button class="btn" data-act="${out ? 'sale' : 'stockin'}" style="background:${out ? 'var(--red)' : '#1F4FD8'};color:#fff">${ic('plus', 18, 'currentColor', 2.6)}${out ? 'Add sale' : 'Add stock in'}</button>
     <div class="row muted" style="gap:8px;font-size:12.5px;padding:0 4px">${ic('lock', 14)}Only ${esc(shopName(S.shop))} sees this. Tap the bin twice to delete; stock is put back.</div>
   </main>`;
@@ -1151,7 +1143,7 @@ function render() {
   document.body.className = 'redpage';
   document.body.dataset.theme = (location.hash.match(/theme-(\d)/) || [])[1] || '5';
   document.querySelector('meta[name=theme-color]').content = S.screen === 'home' || S.screen === 'find' ? '#F1F7FF' : '#F2F7FC';
-  const key = S.screen === 'settings' && S.sub ? S.sub : S.screen;
+  const key = S.screen === 'settings' && S.sub ? S.sub : S.screen === 'sale' && S.mode !== 'out' ? 'stock' : S.screen;
   const page = topBar() + body;
   app.innerHTML = page + navHTML() + menuHTML();
   const hh = app.querySelector('header.dark'); if (hh) buildHero(hh, key);
@@ -1214,6 +1206,7 @@ document.addEventListener('click', (ev) => {
     case 'sort': S.sort = id; S.anim = true; render(); break;
     case 'toggle': S.open[id] = !S.open[id]; $('#cards').innerHTML = cardsHTML(); animateIn(); break;
     case 'tTab': S.tTab = id; render(); break;
+    case 'tOpen': S.tOpen = S.tOpen || {}; S.tOpen[id] = !S.tOpen[id]; render(); break;
     case 'chToggle': S.chopen = S.chopen || {}; S.chopen[id] = !S.chopen[id]; $('#cards').innerHTML = cardsHTML(); animateIn(); break;
     case 'ctoggle': S.copen[id] = !S.copen[id]; $('#cards').innerHTML = cardsHTML(); animateIn(); break;
     case 'pickColour': S.colour = id; render(); break;
