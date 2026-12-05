@@ -154,6 +154,55 @@ function animateIn() {
 
 function go(screen) { S.screen = screen; S.anim = true; render(); window.scrollTo(0, 0); }
 
+
+/* ---------- Google Sheet connection (all shops share one stock) ---------- */
+const API = 'https://script.google.com/macros/s/AKfycbxU0zst6VZ-dI6A5blcFyHJsWn8pcl91vBcczLDzep0RGkYMW3Y-0EUsLqKGI915v9XWQ/exec';
+const Cloud = {
+  auth() { try { return JSON.parse(localStorage.getItem('turkeyCarpet.auth')); } catch (e) { return null; } },
+  setAuth(a) { try { a ? localStorage.setItem('turkeyCarpet.auth', JSON.stringify(a)) : localStorage.removeItem('turkeyCarpet.auth'); } catch (e) {} },
+  async get() { const r = await fetch(API + '?t=' + Date.now(), { cache: 'no-store' }); const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Sheet error'); return j; },
+  async send(body) {
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+    const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Could not save'); return j;
+  },
+  async post(body) { const a = this.auth(); if (!a) throw new Error('Please log in again'); return this.send(Object.assign({ user: a.user, hash: a.hash }, body)); }
+};
+function shopIdByName(n) {
+  n = String(n || '').trim().toUpperCase();
+  let s = SHOPS.find((x) => x.name === n);
+  if (!s) { let k = SHOPS.length + 1; while (SHOPS.some((x) => x.id === 's' + k)) k++; s = { id: 's' + k, name: n, dot: DOTS[(k - 1) % DOTS.length] }; SHOPS.push(s); }
+  return s.id;
+}
+function itemIdxByName(n, per) {
+  n = String(n || '').trim().toUpperCase();
+  let i = D.items.findIndex((x) => x.name === n);
+  if (i < 0) { D.items.push({ name: n, per: per || 25 }); D.stock.push({}); i = D.items.length - 1; } else if (per) D.items[i].per = per;
+  return i;
+}
+function applySnap(j) {
+  if (!j || !j.ok) return;
+  (j.shops || []).forEach(shopIdByName);
+  (j.items || []).forEach((x) => itemIdxByName(x.name, x.per));
+  D.stock = D.items.map((it) => { const row = {}, src = (j.stock || {})[it.name] || {}; Object.keys(src).forEach((sn) => { row[shopIdByName(sn)] = Number(src[sn]) || 0; }); return row; });
+  if (j.entries) D.entries = j.entries.map((e) => ({ id: e.id, ts: e.ts, shop: shopIdByName(e.shop), item: itemIdxByName(e.item), type: e.type, m: e.m }));
+  D.sample = false; D.cloud = true;
+  Store.save(D);
+}
+let syncing = false;
+async function sync(loud) {
+  if (syncing) return; syncing = true;
+  try {
+    let j;
+    if (S.shop && Cloud.auth()) { try { j = await Cloud.post({ action: 'entries' }); } catch (e) { if (/password/i.test(e.message)) { logoutNow(); } j = await Cloud.get(); } }
+    else j = await Cloud.get();
+    applySnap(j);
+    if (S.screen !== 'sale' && S.screen !== 'login' && !S.menu) { const y = window.scrollY; render(); window.scrollTo(0, y); }
+    if (loud) toast('Stock updated from the sheet');
+  } catch (e) { if (loud) toast('Could not reach the sheet. Showing saved stock.'); }
+  finally { syncing = false; }
+}
+function logoutNow() { S.shop = ''; localStorage.removeItem('turkeyCarpet.user'); Cloud.setAuth(null); S.lu = ''; S.lp = ''; }
+
 /* ---------- TOP BAR + MENU + PAGE HERO ---------- */
 function topBar() {
   return `<div class="topwrap" style="padding:12px 14px 0"><div class="row" style="justify-content:space-between;background:var(--head);border-radius:22px;padding:8px 10px 8px 14px;box-shadow:0 6px 18px var(--shadow);border:1px solid var(--headBd)">
@@ -1077,9 +1126,9 @@ document.addEventListener('click', (ev) => {
     case 'fShop': S.fShop = id; S.anim = true; render(); break;
     case 'fItem': S.fItem = +id; S.anim = true; render(); break;
     case 'sale': if (S.shop) go('sale'); else { S.next = 'sale'; S.err = ''; go('login'); } break;
-    case 'logout': S.shop = ''; localStorage.removeItem('turkeyCarpet.user'); S.lu = ''; S.lp = ''; toast('Logged out'); if (S.screen === 'settings') render(); else go('home'); break;
+    case 'logout': logoutNow(); toast('Logged out'); if (S.screen === 'settings') render(); else go('home'); break;
     case 'togglePw': S.showPw = !S.showPw; render(); break;
-    case 'refresh': S.spin += 360; S.anim = true; render(); break;
+    case 'refresh': S.spin += 360; S.anim = true; render(); sync(true); break;
     case 'showLow': S.screen = 'home'; S.sort = 'low'; S.q = ''; S.anim = true; render(); $('#cards').scrollIntoView({ behavior: 'smooth' }); break;
     case 'viewChart': S.view = 'chart'; S.screen = 'home'; S.anim = true; render(); break;
     case 'chartShop': { S.chartShop = id; S.anim = true; const y = window.scrollY; render(); window.scrollTo(0, y); const c = document.querySelector('[data-act=chartShop][data-id="' + id + '"]'); if (c) c.parentElement.scrollLeft = c.offsetLeft - 40; break; }
@@ -1102,20 +1151,23 @@ document.addEventListener('click', (ev) => {
       if (!S.shop) { toast('Choose your shop first'); break; }
       if (c.n <= 0) { toast('Enter the metres'); break; }
       if (c.over) break;
-      D.stock[S.item][S.shop] = c.after;
-      D.entries.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ts: Date.now(), shop: S.shop, item: S.item, m: c.n, type: S.mode });
-      D.entries = D.entries.filter((e) => Date.now() - e.ts < 1000 * 60 * 60 * 24 * 60);
-      Store.save(D);
-      toast('Saved. ' + c.it.name + ' in ' + shopName(S.shop) + ' is now ' + rolls(c.after, c.it.per));
-      S.meters = ''; render(); break;
+      if (b.disabled) break;
+      b.disabled = true; b.style.opacity = '.6'; toast('Saving…');
+      Cloud.post({ action: 'entry', item: c.it.name, m: c.n, type: S.mode }).then((j) => {
+        applySnap(j);
+        toast('Saved. ' + c.it.name + ' in ' + shopName(S.shop) + ' is now ' + rolls(D.stock[S.item][S.shop] || 0, c.it.per));
+        S.meters = ''; render();
+      }).catch((e) => { b.disabled = false; b.style.opacity = ''; toast(/fetch|network|json/i.test(e.message) ? 'No internet. Not saved. Try again.' : e.message); if (/log in|password/i.test(e.message)) { logoutNow(); S.next = 'sale'; go('login'); } });
+      break;
     }
     case 'del': {
       const e = D.entries.find((x) => x.id === id); if (!e) break;
       const it = D.items[e.item];
       if (S.armDel !== id) { S.armDel = id; render(); toast('Tap the red bin again to delete'); break; }
-      S.armDel = null;
-      D.stock[e.item][e.shop] = r2((D.stock[e.item][e.shop] || 0) + (e.type === 'out' ? e.m : -e.m));
-      D.entries = D.entries.filter((x) => x.id !== id); Store.save(D); toast('Entry deleted'); render(); break;
+      S.armDel = null; toast('Deleting…');
+      Cloud.post({ action: 'delete', id }).then((j) => { applySnap(j); toast('Entry deleted. Stock put back.'); render(); })
+        .catch((er) => toast(/fetch|network|json/i.test(er.message) ? 'No internet. Not deleted.' : er.message));
+      break;
     }
     case 'download': downloadExcel(); break;
   }
@@ -1146,7 +1198,7 @@ document.addEventListener('submit', (ev) => {
       const name = String(f.get('name')).trim().toUpperCase(), per = parseFloat(f.get('per'));
       if (!name || !(per > 0)) return;
       if (D.items.some((x) => x.name === name)) { toast(name + ' already exists'); return; }
-      D.items.push({ name, per }); D.stock.push({}); Store.save(D); toast(name + ' added'); render();
+      D.items.push({ name, per }); D.stock.push({}); Store.save(D); toast(name + ' added. Also add its rows in the Google Sheet (Stock tab).'); render();
     }
     if (id === 'fShopAdd') {
       const name = String(f.get('name')).trim().toUpperCase(), user = String(f.get('user')).trim().toLowerCase(), pass = String(f.get('pass'));
@@ -1156,29 +1208,39 @@ document.addEventListener('submit', (ev) => {
       let n = SHOPS.length + 1; while (SHOPS.some((x) => x.id === 's' + n)) n++;
       const sid = 's' + n;
       SHOPS.push({ id: sid, name, dot: DOTS[(n - 1) % DOTS.length] }); D.logins[user] = [sid, ''];
-      Store.save(D); toast(name + ' added'); render();
+      Store.save(D); toast(name + ' added. Also add it in the Google Sheet (Stock + Logins tabs).'); render();
       sha256(pass).then((h) => { D.logins[user][1] = h; Store.save(D); });
     }
     if (id === 'fStockAdd') {
       const shop = S.stShop || S.shop || SHOPS[0].id, i = +f.get('item'), it = D.items[i];
       const m = r2((parseFloat(f.get('rolls')) || 0) * it.per + (parseFloat(f.get('extra')) || 0));
       if (m <= 0) { toast('Enter rolls or metres'); return; }
-      D.stock[i][shop] = r2((D.stock[i][shop] || 0) + m);
-      D.entries.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ts: Date.now(), shop, item: i, m, type: 'in' });
-      Store.save(D); toast('Added ' + rolls(m, it.per) + ' of ' + it.name + ' to ' + shopName(shop) + '. Now ' + rolls(D.stock[i][shop], it.per)); render();
+      if (!S.shop || !Cloud.auth()) { toast('Log in first to add stock'); S.next = 'settings'; go('login'); return; }
+      if (shop !== S.shop) { toast('You are logged in as ' + shopName(S.shop) + '. Log in as ' + shopName(shop) + ' to add its stock.'); return; }
+      toast('Saving…');
+      Cloud.post({ action: 'entry', item: it.name, m, type: 'in' }).then((j) => {
+        applySnap(j); toast('Added ' + rolls(m, it.per) + ' of ' + it.name + ' to ' + shopName(shop) + '. Now ' + rolls(D.stock[i][shop] || 0, it.per)); render();
+      }).catch((e) => toast(/fetch|network|json/i.test(e.message) ? 'No internet. Not saved.' : e.message));
     }
     return;
   }
   if (id !== 'loginForm') return;
   ev.preventDefault();
-  const u = S.lu.trim().toLowerCase(), hit = D.logins[u], typed = S.lp;
-  sha256(typed).then((h) => {
-    if (hit && hit[1] === h) {
-      S.shop = hit[0]; localStorage.setItem('turkeyCarpet.user', hit[0]); S.lp = ''; S.err = '';
-      toast('Logged in as ' + shopName(hit[0])); go(S.next || 'sale');
-    } else { S.err = 'Wrong username or password.'; render(); }
-  }).catch(() => { S.err = 'Login needs a secure (https) page.'; render(); });
+  const u = S.lu.trim().toLowerCase(), typed = S.lp;
+  const btn = ev.target.querySelector('[type=submit]'); if (btn) { btn.disabled = true; btn.textContent = 'Checking…'; }
+  sha256(typed).then((h) => Cloud.send({ action: 'login', user: u, hash: h }).then((j) => {
+      Cloud.setAuth({ user: u, hash: h }); applySnap(j);
+      const sid = shopIdByName(j.shop);
+      S.shop = sid; localStorage.setItem('turkeyCarpet.user', sid); S.lp = ''; S.err = '';
+      toast('Logged in as ' + shopName(sid)); go(S.next || 'sale');
+    })).catch((e) => {
+      S.err = /password/i.test(e.message) ? 'Wrong username or password.' : /secure|subtle/i.test(e.message) ? 'Login needs a secure (https) page.' : 'No internet. Connect and try again.';
+      render();
+    });
 });
 
 render();
+sync(false);
+setInterval(() => { if (document.visibilityState === 'visible') sync(false); }, 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(false); });
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
