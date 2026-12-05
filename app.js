@@ -698,8 +698,10 @@ function cardsHTML() {
 function findHTML() {
   const idx = S.fShop === 'all' ? -1 : SHOPS.findIndex((s) => s.id === S.fShop);
   const tot = (i) => (idx < 0 ? SHOPS.reduce((a, s) => a + (D.stock[i][s.id] || 0), 0) : D.stock[i][S.fShop] || 0);
-  const it = D.items[S.fItem] || D.items[0], i = S.fItem, m = tot(i), { r, x } = split(m, it.per);
-  const max = Math.max(1, ...SHOPS.map((s) => D.stock[i][s.id] || 0));
+  const it = D.items[S.fItem] || D.items[0], i = S.fItem, fcs = colsOf(i), fc = fcs.includes(S.fCol) ? S.fCol : '';
+  const sv = (sid) => (fc ? cAmt(i, fc, [sid]) : D.stock[i][sid] || 0);
+  const m = fc ? (idx < 0 ? cAmt(i, fc) : cAmt(i, fc, [S.fShop])) : tot(i), { r, x } = split(m, it.per);
+  const max = Math.max(1, ...SHOPS.map((s) => sv(s.id)));
   const q = S.fq.trim().toUpperCase();
   const shopsBtn = [{ id: 'all', short: 'ALL', name: 'All' }].concat(SHOPS.map((s) => ({ id: s.id, short: shortOf(s), name: s.name.split(' ')[0] })));
   return `
@@ -725,19 +727,15 @@ function findHTML() {
             <span style="width:9px;height:9px;border-radius:5px;background:${s.dot};box-shadow:0 0 0 2px ${on ? 'rgba(255,255,255,.85)' : '#fff'}"></span>${esc(s.name)}</button>`;
         }).join('')}</div>
       </div>
-      <div style="${ONLY ? '' : 'border-top:1px solid #EEF3F8;padding-top:12px'}">
-        <div class="row" style="gap:6px;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.08em;margin-bottom:8px">${ic('roll', 14, 'currentColor', 2.2)}CARPET</div>
-        <div id="fitems" style="display:flex;flex-wrap:wrap;gap:6px">${D.items.map((x, k) => {
-          if (q && !x.name.includes(q)) return '';
-          const on = k === S.fItem, low = tot(k) < x.per * 2;
-          return `<button data-act="fItem" data-id="${k}" style="display:flex;align-items:center;gap:5px;border-radius:10px;padding:7px 10px;font-size:12px;font-weight:700;border:1.5px solid ${on ? 'var(--ink)' : 'var(--pillBd)'};background:${on ? 'var(--ink)' : 'var(--surface2)'};color:${on ? '#fff' : 'var(--ink)'}">${esc(x.name)}${low ? '<span style="width:6px;height:6px;border-radius:3px;background:var(--red)"></span>' : ''}</button>`;
-        }).join('') || '<div class="muted" style="text-align:center;font-size:14px;padding:6px;width:100%">No carpet matches.</div>'}</div>
+      <div class="g2" style="${ONLY ? '' : 'border-top:1px solid #EEF3F8;padding-top:12px'}">
+        <div><div class="flbl">CARPET</div><button class="fsel fs2" data-act="sheet" data-id="fcarpet"><div style="flex:1;min-width:0;text-align:left"><b style="display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(it.name)}</b><span class="muted" style="font-size:11px">${it.per} mtr/roll</span></div>${ic('chev', 20, '#1F4FD8', 2.4)}</button></div>
+        <div><div class="flbl">COLOUR</div>${fcs.length ? `<button class="fsel fs2" data-act="sheet" data-id="fcolour">${fc ? dot(fc, 22) : `<span style="display:flex">${fcs.slice(0, 3).map((c, k) => `<span style="width:14px;height:14px;border-radius:7px;background:${chex(c)};border:2px solid #fff;margin-left:${k ? -5 : 0}px"></span>`).join('')}</span>`}<div style="flex:1;min-width:0;text-align:left"><b style="display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${fc ? esc(fc) : 'All'}</b><span class="muted" style="font-size:11px">${fc ? '' : fcs.length + ' colours'}</span></div>${ic('chev', 20, '#1F4FD8', 2.4)}</button>` : `<div class="fsel fs2 muted" style="font-size:13px">No colours</div>`}</div>
       </div>
     </div>
     <div class="card fade" style="border-radius:26px;padding:20px;display:flex;flex-direction:column;gap:16px;box-shadow:0 12px 30px rgba(142,20,0,.12)">
       <div class="row" style="justify-content:space-between">
-        <div><div style="font-size:11px;font-weight:700;letter-spacing:.16em;color:var(--red-text)">${idx < 0 ? 'ALL ' + SHOPS.length + ' SHOPS' : esc(SHOPS[idx].name)}</div>
-          <div style="font-size:22px;font-weight:700;margin-top:2px">${esc(it.name)}</div></div>
+        <div><div style="font-size:11px;font-weight:700;letter-spacing:.16em;color:var(--red-text)">${idx < 0 ? (SHOPS.length === 1 ? esc(SHOPS[0].name) : 'ALL ' + SHOPS.length + ' SHOPS') : esc(SHOPS[idx].name)}</div>
+          <div class="row" style="gap:8px;font-size:22px;font-weight:700;margin-top:2px">${esc(it.name)}${fc ? `<span class="row" style="gap:6px;font-size:15px;color:var(--muted)">· ${dot(fc, 14)}${esc(fc)}</span>` : ''}</div></div>
         <span style="font-size:12px;font-weight:700;background:var(--tint);border-radius:999px;padding:6px 10px">${it.per} mtr / roll</span>
       </div>
       <div class="row" style="justify-content:space-between;align-items:flex-end">
@@ -746,14 +744,14 @@ function findHTML() {
           <div style="font-size:12px;font-weight:700;color:var(--red-text)">${x ? '+ ' + x + ' mtr cut roll' : m > 0 ? 'All full rolls' : ''}</div></div>
       </div>
       <div style="display:flex;flex-direction:column;gap:10px;border-top:1px solid #F1E6E6;padding-top:14px">${SHOPS.map((s, k) => {
-        const v = D.stock[i][s.id] || 0, on = k === idx;
+        const v = sv(s.id), on = k === idx;
         return `<div style="display:grid;grid-template-columns:100px 1fr 64px;align-items:center;gap:10px">
           <span style="font-size:12px;font-weight:700;color:${on ? 'var(--red-text)' : 'var(--ink)'}">${s.name}</span>
           <span style="height:10px;border-radius:5px;background:#F2E4E4;overflow:hidden"><span class="seg" data-w="${Math.round((v / max) * 100)}%" style="display:block;background:${on ? 'var(--red)' : idx < 0 ? 'var(--blue2)' : '#D6E7F7'}"></span></span>
           <span class="num" style="font-size:14px;font-weight:700;text-align:right">${v} mtr</span></div>`;
       }).join('')}</div>
     </div>
-  </div>`;
+  </div>${sheetHTML()}`;
 }
 
 /* ---------- SALE ---------- */
@@ -784,6 +782,17 @@ function saleHTML() {
 }
 function sheetHTML() {
   if (!S.sheet) return '';
+  if (S.sheet === 'fcarpet' || S.sheet === 'fcolour') {
+    const fC = S.sheet === 'fcarpet', fi = S.fItem, tt = (k, c) => (c ? cAmt(k, c) : SHOPS.reduce((a, s) => a + (D.stock[k][s.id] || 0), 0));
+    const rows = fC ? D.items.map((x, k) => { const m = r2(tt(k)), on = k === fi;
+        return `<button data-act="pickFind" data-id="${k}" class="srow${on ? ' on' : ''}"><span class="num fmono">${esc(mono(x.name))}</span><b style="flex:1;font-size:16px;text-align:left">${esc(x.name)}</b><span style="text-align:right"><b style="display:block;font-size:13px">${rolls(m, x.per)}</b><span class="muted" style="font-size:11.5px">${m} mtr</span></span></button>`; })
+      : [`<button data-act="pickFind" data-id="" class="srow${!S.fCol ? ' on' : ''}"><span style="display:flex;width:30px">${colsOf(fi).slice(0, 3).map((c, k) => `<span style="width:16px;height:16px;border-radius:8px;background:${chex(c)};border:2px solid #fff;margin-left:${k ? -7 : 0}px"></span>`).join('')}</span><b style="flex:1;font-size:16px;text-align:left">All colours</b><span class="muted" style="font-size:12.5px">${r2(tt(fi))} mtr</span></button>`]
+        .concat(colsOf(fi).map((c) => { const m = r2(tt(fi, c)), per = D.items[fi].per, on = c === S.fCol;
+        return `<button data-act="pickFind" data-id="${esc(c)}" class="srow${on ? ' on' : ''}">${dot(c, 30)}<b style="flex:1;font-size:16px;text-align:left">${esc(c)}</b><span style="text-align:right"><b style="display:block;font-size:13px">${rolls(m, per)}</b><span class="num" style="font-size:12.5px;font-weight:700;color:${chex(c)}">${m} mtr</span></span></button>`; }));
+    return `<div class="menu-bg" data-act="sheetClose"></div><div class="sheet"><div class="sgrab"></div>
+    <div class="row" style="justify-content:space-between;margin-bottom:6px"><b style="font-size:17px">${fC ? 'Choose carpet' : 'Choose colour · ' + esc(D.items[fi].name)}</b><button class="icon-btn" data-act="sheetClose" aria-label="Close" style="width:36px;height:36px;background:var(--surface2)">${ic('close', 18, 'currentColor', 2.4)}</button></div>
+    <div class="slist">${rows.join('')}</div></div>`;
+  }
   const isC = S.sheet === 'carpet';
   const rows = isC ? D.items.map((x, i) => { const m = S.shop ? D.stock[i][S.shop] || 0 : 0, on = i === S.item;
       return `<button data-act="pickSheet" data-id="${i}" class="srow${on ? ' on' : ''}"><span class="num fmono">${esc(mono(x.name))}</span><b style="flex:1;font-size:16px;text-align:left">${esc(x.name)}</b><span style="text-align:right"><b style="display:block;font-size:13px">${rolls(m, x.per)}</b><span class="muted" style="font-size:11.5px">${m} mtr</span></span></button>`; })
@@ -1204,13 +1213,14 @@ document.addEventListener('click', (ev) => {
     case 'stShop': S.stShop = id; render(); break;
     case 'noop': toast('Malayalam is coming soon'); break;
     case 'fShop': S.fShop = id; S.anim = true; render(); break;
-    case 'fItem': S.fItem = +id; S.anim = true; render(); break;
+    case 'fItem': S.fItem = +id; S.fCol = ''; S.anim = true; render(); break;
     case 'sale': if (S.mode !== 'out') { S.lines = []; } if (!S.lines.length && (S.screen !== 'sale' || S.mode !== 'out')) { S.item = -1; S.colour = ''; } S.mode = 'out'; S.meters = ''; S.sheet = null; if (S.shop) go('sale'); else { S.next = 'sale'; S.err = ''; go('login'); } break;
     case 'stockin': if (S.mode !== 'in') { S.lines = []; } if (!S.lines.length && (S.screen !== 'sale' || S.mode !== 'in')) { S.item = -1; S.colour = ''; } S.mode = 'in'; S.meters = ''; S.sheet = null; if (S.shop) go('sale'); else { S.next = 'sale'; S.err = ''; go('login'); } break;
     case 'sheet': S.sheet = id; render(); break;
     case 'lineAdd': { const c = calcState(); if (!c.ready) { toast('Select carpet and colour first'); break; } if (c.n <= 0) { toast('Enter the metres first'); $('#meters').focus(); break; } if (c.over) break;
       S.lines.push({ item: S.item, colour: c.col, m: c.n }); S.meters = ''; S.item = -1; S.colour = ''; toast('Item ' + S.lines.length + ' added. Select the next carpet.'); render(); window.scrollTo(0, 0); break; }
     case 'lineDel': S.lines.splice(+id, 1); render(); break;
+    case 'pickFind': if (S.sheet === 'fcarpet') { S.fItem = +id; S.fCol = ''; S.sheet = colsOf(S.fItem).length ? 'fcolour' : null; } else { S.fCol = id; S.sheet = null; } S.anim = true; render(); break;
     case 'sheetClose': S.sheet = null; render(); break;
     case 'pickSheet': if (S.sheet === 'carpet') { S.item = +id; S.colour = ''; S.sheet = colsOf(S.item).length ? 'colour' : null; } else { S.colour = id; S.sheet = null; } render(); if (!S.sheet) { const f = $('#meters'); if (f) f.focus(); } break;
     case 'logout': logoutNow(); toast('Logged out'); if (S.screen === 'settings') render(); else go('home'); break;
@@ -1287,7 +1297,7 @@ document.addEventListener('input', (ev) => {
   if (ev.target.id === 'fq') {
     S.fq = ev.target.value; const q = S.fq.trim().toUpperCase();
     const hit = D.items.findIndex((x) => x.name.includes(q));
-    if (q && hit >= 0 && !D.items[S.fItem].name.includes(q)) S.fItem = hit;
+    if (q && hit >= 0 && !D.items[S.fItem].name.includes(q)) { S.fItem = hit; S.fCol = ''; }
     const pos = ev.target.selectionStart; render(); const f = $('#fq'); f.focus(); try { f.setSelectionRange(pos, pos); } catch (e) {}
   }
   if (ev.target.id === 'lp') S.lp = ev.target.value;
