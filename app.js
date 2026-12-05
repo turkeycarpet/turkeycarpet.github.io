@@ -736,14 +736,16 @@ function saleHTML() {
   <main style="padding:14px 14px 28px;display:flex;flex-direction:column;gap:10px">
     ${S.lines.length ? `<div class="lines"><div class="row" style="justify-content:space-between;margin-bottom:4px"><b style="font-size:14px">${out ? 'Items in this sale' : 'Items arriving'}</b><span class="muted" style="font-size:12px">${S.lines.length} added · ${r2(S.lines.reduce((a, l) => a + l.m, 0))} mtr</span></div>
       ${S.lines.map((l, k) => { const li = D.items[l.item]; return `<div class="lrow"><span class="lnum">${k + 1}</span>${l.colour ? dot(l.colour, 14) : ''}<div style="flex:1;min-width:0"><b style="font-size:14px">${esc(li.name)}${l.colour ? ' · ' + esc(l.colour) : ''}</b><div class="muted" style="font-size:11.5px">${rolls(l.m, li.per)}</div></div><b class="num" style="font-size:15px">${l.m} mtr</b><button class="icon-btn" data-act="lineDel" data-id="${k}" aria-label="Remove" style="width:32px;height:32px;background:transparent;color:var(--muted)">${ic('close', 16, 'currentColor', 2.4)}</button></div>`; }).join('')}</div>` : ''}
-    <div class="flbl">${S.lines.length ? 'ITEM ' + (S.lines.length + 1) + ' · ' : ''}CARPET</div>
-    <button class="fsel" data-act="sheet" data-id="carpet"><span class="num fmono">${esc(mono(it.name))}</span><b style="flex:1;font-size:18px;text-align:left">${esc(it.name)}</b><span class="muted" style="font-size:12px">${it.per} mtr/roll</span>${ic('chev', 22, '#1F4FD8', 2.4)}</button>
-    ${cs.length ? `<div class="flbl">COLOUR</div>
-    <button class="fsel" data-act="sheet" data-id="colour">${dot(S.colour, 26)}<b style="flex:1;font-size:18px;text-align:left">${esc(S.colour)}</b><span class="muted" style="font-size:13px">${cm} mtr</span>${ic('chev', 22, '#1F4FD8', 2.4)}</button>` : ''}
-    <label for="meters" class="flbl">${out ? 'METRES SOLD' : 'METRES RECEIVED'}</label>
-    <div id="mbox" class="mbox"><input id="meters" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0" value="${esc(S.meters)}" autocomplete="off"><span>mtr</span></div>
+    ${S.lines.length ? `<div class="flbl">ITEM ${S.lines.length + 1}</div>` : ''}
+    <div class="g2">
+      <div><div class="flbl">CARPET</div><button class="fsel fs2" data-act="sheet" data-id="carpet"><div style="flex:1;min-width:0;text-align:left"><b style="display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(it.name)}</b><span class="muted" style="font-size:11px">${it.per} mtr/roll</span></div>${ic('chev', 20, '#1F4FD8', 2.4)}</button></div>
+      <div><div class="flbl">COLOUR</div>${cs.length ? `<button class="fsel fs2" data-act="sheet" data-id="colour">${dot(S.colour, 22)}<div style="flex:1;min-width:0;text-align:left"><b style="display:block;font-size:16px">${esc(S.colour)}</b><span class="muted" style="font-size:11px">${cm} mtr</span></div>${ic('chev', 20, '#1F4FD8', 2.4)}</button>` : `<div class="fsel fs2 muted" style="font-size:13px">No colours</div>`}</div>
+    </div>
+    <div class="g2" style="grid-template-columns:1.35fr 1fr;align-items:end">
+      <div><label for="meters" class="flbl">${out ? 'METRES SOLD' : 'METRES RECEIVED'}</label><div id="mbox" class="mbox"><input id="meters" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0" value="${esc(S.meters)}" autocomplete="off"><span>mtr</span></div></div>
+      <button class="addline" data-act="lineAdd">${ic('plus', 20, 'currentColor', 2.6)}<span>Add another<br>item</span></button>
+    </div>
     <div id="calc"></div>
-    <button class="btn" data-act="lineAdd" style="background:#fff;border:1.5px dashed #1F4FD8;color:#1F4FD8;padding:13px;font-size:15px">${ic('plus', 18, 'currentColor', 2.6)}Add another item</button>
     <button id="saveBtn" class="btn" data-act="save" style="background:${out ? 'var(--red)' : '#1F4FD8'};color:#fff;padding:18px;font-size:18px;transition:opacity .25s">${ic('check', 22, 'currentColor', 2.8)}${out ? 'Save Sale' : 'Save Stock In'}</button>
   </main>${sheetHTML()}`;
 }
@@ -771,7 +773,7 @@ function updateCalc() {
   const c = calcState(), el = $('#calc'); if (!el) return;
   el.innerHTML = c.over ? `<div class="cline bad">${ic('alert', 16, 'currentColor', 2.4)}More than the stock (${c.now} mtr)</div>`
     : c.n > 0 ? `<div class="cline ok"><b>= ${rolls(c.n, c.it.per)}</b><span>${c.out ? r2(c.after) + ' mtr left' : 'new total ' + r2(c.after) + ' mtr'}</span></div>`
-    : `<div class="cline"><span>In shop now</span><b>${rolls(c.now, c.it.per)} · ${c.now} mtr</b></div>`;
+    : '';
   const cnt = S.lines.length + (c.n > 0 ? 1 : 0), ok = S.shop && cnt > 0 && !c.over;
   $('#saveBtn').style.opacity = ok ? 1 : 0.45;
   $('#saveBtn').innerHTML = ic('check', 22, 'currentColor', 2.8) + (c.out ? 'Save Sale' : 'Save Stock In') + (cnt > 1 ? ' · ' + cnt + ' items' : '');
