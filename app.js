@@ -620,8 +620,27 @@ function cardsHTML() {
   return order.map((i, k) => {
     const it = D.items[i], total = totalOf(i), { r, x } = split(total, it.per), low = isLow(i);
     let pills = '';
-    for (let j = 0; j < Math.min(r, 23); j++) pills += `<span class="vroll" style="animation-delay:${j * 25}ms"></span>`;
-    if (x > 0 && r < 23) pills += `<span class="vroll cut" style="height:${Math.max(8, Math.round((x / it.per) * 34))}px;animation-delay:${Math.min(r, 23) * 25}ms"></span>`;
+    const rc = (h) => `background:linear-gradient(90deg,${h} 0%,${h}B3 45%,${h}E6 70%,${h} 100%)`;
+    const icols = colsOf(i), cids = S.view === 'shop' ? [S.shopSel] : SHOPS.map((s) => s.id);
+    let shownR = 0, more = false, legend = '';
+    if (icols.length) {
+      const parts = icols.map((c) => { const m = cAmt(i, c, cids), rr = Math.floor(m / it.per + 1e-9); return { c, rr, xx: r2(m - rr * it.per) }; });
+      const need = parts.reduce((a, p) => a + p.rr + (p.xx > 0 ? 1 : 0), 0);
+      if (need <= 23) {
+        parts.forEach((p) => { for (let j = 0; j < p.rr; j++) { pills += `<span class="vroll" style="${rc(chex(p.c))};animation-delay:${shownR * 25}ms"></span>`; shownR++; } });
+        parts.forEach((p) => { if (p.xx > 0) { pills += `<span class="vroll" style="${rc(chex(p.c))};height:${Math.max(8, Math.round((p.xx / it.per) * 34))}px;opacity:.85;animation-delay:${shownR * 25}ms"></span>`; shownR++; } });
+      } else {
+        more = true; const tot = parts.reduce((a, p) => a + p.rr + p.xx / it.per, 0) || 1;
+        const slots = parts.map((p) => { const v = p.rr + p.xx / it.per; return v > 0 ? Math.max(1, Math.round((v / tot) * 22)) : 0; });
+        while (slots.reduce((a, b) => a + b, 0) > 22) { const k = slots.indexOf(Math.max(...slots)); slots[k]--; }
+        parts.forEach((p, k) => { for (let j = 0; j < slots[k]; j++) { pills += `<span class="vroll" style="${rc(chex(p.c))};animation-delay:${shownR * 25}ms"></span>`; shownR++; } });
+      }
+      legend = `<div class="row" style="gap:12px;flex-wrap:wrap;font-size:12px;font-weight:700;margin-top:-4px">${parts.map((p) => `<span class="row" style="gap:5px">${dot(p.c, 9)}${p.rr ? p.rr + (p.xx ? `<small class="muted" style="font-weight:600">+${p.xx}</small>` : '') : `${p.xx}<small class="muted" style="font-weight:600">mtr</small>`}</span>`).join('')}</div>`;
+    } else {
+      for (let j = 0; j < Math.min(r, 23); j++) pills += `<span class="vroll" style="animation-delay:${j * 25}ms"></span>`;
+      if (x > 0 && r < 23) pills += `<span class="vroll cut" style="height:${Math.max(8, Math.round((x / it.per) * 34))}px;animation-delay:${Math.min(r, 23) * 25}ms"></span>`;
+      more = r > 23 || (r === 23 && x > 0);
+    }
     const allT = SHOPS.reduce((a, s) => a + (D.stock[i][s.id] || 0), 0) || 1;
     const open = !!S.open[i];
     return `<div class="card fade" style="display:flex;flex-direction:column;gap:10px;animation-delay:${Math.min(k, 8) * 60}ms">
@@ -641,7 +660,7 @@ function cardsHTML() {
           ${x > 0 ? `<div class="row" style="gap:5px;font-size:12px;font-weight:700;color:var(--ink)">${ic('scissors', 14)}+ ${x} mtr cut roll</div>` : ''}
         </div>
       </div>
-      <div class="vrolls">${pills}${r > 23 || (r === 23 && x > 0) ? `<b style="font-size:20px;line-height:1;color:#3B82F6;margin-left:3px;align-self:center">+</b>` : ''}</div>
+      <div class="vrolls">${pills}${more ? `<b style="font-size:20px;line-height:1;color:#3B82F6;margin-left:3px;align-self:center">+</b>` : ''}</div>${legend}
       ${colsOf(i).length ? (() => { const cs = colsOf(i), ids = S.view === 'shop' ? [S.shopSel] : SHOPS.map((s) => s.id), co = !!S.copen[i], mx = Math.max(1, ...cs.map((c) => cAmt(i, c, ids)));
         return `<button data-act="ctoggle" data-id="${i}" aria-expanded="${co}" style="border:0;border-top:1px solid var(--pillBd);background:transparent;color:var(--ink);padding:10px 0 0;display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700">
           <span style="display:flex">${cs.slice(0, 6).map((c, k) => `<span style="width:14px;height:14px;border-radius:7px;background:${chex(c)};border:2px solid #fff;margin-left:${k ? -4 : 0}px"></span>`).join('')}</span>
