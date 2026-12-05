@@ -721,11 +721,8 @@ function findHTML() {
     <div class="card" style="display:flex;flex-direction:column;gap:14px;padding:16px">
       <div style="${ONLY ? 'display:none' : ''}">
         <div class="row" style="gap:6px;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.08em;margin-bottom:8px">${ic('store', 14, 'currentColor', 2.2)}SHOP</div>
-        <div style="display:flex;flex-wrap:wrap;gap:7px">${[{ id: 'all', name: 'All shops', dot: 'linear-gradient(135deg,#E30613,#1F4FD8)' }].concat(SHOPS).map((s) => {
-          const on = S.fShop === s.id;
-          return `<button data-act="fShop" data-id="${s.id}" style="display:flex;align-items:center;gap:7px;border-radius:999px;padding:8px 13px;font-size:13px;font-weight:700;border:1.5px solid ${on ? 'transparent' : 'var(--pillBd)'};background:${on ? 'var(--sel)' : 'var(--surface)'};color:${on ? '#fff' : 'var(--ink)'};box-shadow:${on ? '0 6px 14px var(--selShadow)' : 'none'};transition:all .2s">
-            <span style="width:9px;height:9px;border-radius:5px;background:${s.dot};box-shadow:0 0 0 2px ${on ? 'rgba(255,255,255,.85)' : '#fff'}"></span>${esc(s.name)}</button>`;
-        }).join('')}</div>
+        <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none">${[{ id: 'all', name: 'All shops', dot: 'linear-gradient(135deg,#E30613,#1F4FD8)' }].concat(SHOPS).map((s) => { const on = S.fShop === s.id;
+          return `<button class="chip" data-act="fShop" data-id="${s.id}" style="flex:none;border-radius:999px;padding:9px 13px;border-color:${on ? 'var(--chipOn)' : 'var(--pillBd)'};background:${on ? 'var(--chipOn)' : 'var(--surface)'};color:${on ? 'var(--chipOnText)' : 'var(--ink)'}"><span style="width:10px;height:10px;border-radius:5px;background:${s.dot};flex:none;box-shadow:0 0 0 1.5px #fff"></span>${esc(s.name)}</button>`; }).join('')}</div>
       </div>
       <div class="g2" style="${ONLY ? '' : 'border-top:1px solid #EEF3F8;padding-top:12px'}">
         <div><div class="flbl">CARPET</div><button class="fsel fs2" data-act="sheet" data-id="fcarpet"><div style="flex:1;min-width:0;text-align:left"><b style="display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(it.name)}</b><span class="muted" style="font-size:11px">${it.per} mtr/roll</span></div>${ic('chev', 20, '#1F4FD8', 2.4)}</button></div>
