@@ -492,14 +492,18 @@ function chartHTML() {
         <span class="muted" style="font-size:13px;margin-top:4px">metres in stock</span>
       </div>
     </div>
-    <div style="display:flex;flex-direction:column">${vals.map((x, k) => `
-      <button data-act="openFind" data-id="${x.i}" class="list-item" style="width:100%;border:0;border-bottom:1px solid #EEF3F8;background:transparent;text-align:left;padding:10px 0">
+    <div style="display:flex;flex-direction:column">${vals.map((x, k) => { const cs = colsOf(x.i), op = !!(S.chopen || {})[x.i], ids = shop === 'all' ? SHOPS.map((s) => s.id) : [shop];
+      return `<div style="border-bottom:1px solid #E3ECF8">
+      <button data-act="${cs.length ? 'chToggle' : 'openFind'}" data-id="${x.i}" style="width:100%;border:0;background:transparent;text-align:left;padding:11px 0;display:flex;align-items:center;gap:10px;color:var(--ink)">
         <span style="width:12px;height:12px;border-radius:4px;background:${PIE[k % PIE.length]};flex:none"></span>
-        <b style="flex:1;font-size:14px">${esc(x.name)}</b>
-        <span class="muted" style="font-size:12px">${rolls(x.m, x.per)}</span>
-        <span class="num" style="min-width:62px;text-align:right;font-size:15px;font-weight:700">${r2(x.m)} mtr</span>
-        <span style="min-width:40px;text-align:right;font-size:12px;font-weight:700;color:var(--red-text)">${Math.round((x.m / total) * 100)}%</span>
-      </button>`).join('')}</div>
+        <span style="flex:1;min-width:0"><b style="display:block;font-size:14.5px">${esc(x.name)}</b><span class="muted" style="font-size:11.5px">${rolls(x.m, x.per)}${cs.length ? ' · ' + cs.length + ' colours' : ''}</span></span>
+        <span style="text-align:right"><b class="num" style="display:block;font-size:15px">${r2(x.m)} mtr</b><span style="font-size:11.5px;font-weight:700;color:var(--red-text)">${Math.round((x.m / total) * 100)}%</span></span>
+        ${cs.length ? ic('chev', 18, '#E30613', 2.4, `style="flex:none;transform:rotate(${op ? 180 : 0}deg);transition:transform .25s"`) : ''}
+      </button>
+      ${op ? `<div style="display:flex;flex-direction:column;gap:7px;padding:0 0 12px 22px">${cs.map((c) => { const m = cAmt(x.i, c, ids);
+        return `<div><div class="row" style="gap:9px">${dot(c, 12)}<b style="flex:1;font-size:13.5px">${esc(c)}</b><span style="font-size:12.5px;font-weight:700">${rolls(m, x.per)}</span><span class="num" style="min-width:58px;text-align:right;font-size:14px;font-weight:700;color:${chex(c)}">${m} mtr</span></div>
+          <div style="height:5px;border-radius:3px;background:#E6EEF9;overflow:hidden;margin:4px 0 0 21px"><div style="height:100%;width:${x.m ? Math.round((m / x.m) * 100) : 0}%;background:${chex(c)}"></div></div></div>`; }).join('')}</div>` : ''}
+      </div>`; }).join('')}</div>
   </div>`;
 }
 /* ---------- Current Stock header (variants) ---------- */
@@ -784,30 +788,40 @@ function updateCalc() {
 
 /* ---------- TODAY ---------- */
 function todayHTML() {
-  const list = D.entries.filter((e) => isToday(e.ts) && (!S.shop || e.shop === S.shop)).sort((a, b) => b.ts - a.ts);
-  const sold = r2(list.filter((e) => e.type === 'out').reduce((a, e) => a + e.m, 0));
-  const inn = r2(list.filter((e) => e.type === 'in').reduce((a, e) => a + e.m, 0));
+  const all = D.entries.filter((e) => isToday(e.ts) && (!S.shop || e.shop === S.shop)).sort((a, b) => b.ts - a.ts);
+  const tab = S.tTab === 'in' ? 'in' : 'out', list = all.filter((e) => e.type === tab);
+  const sumOf = (t) => r2(all.filter((e) => e.type === t).reduce((a, e) => a + e.m, 0)), cntOf = (t) => all.filter((e) => e.type === t).length;
   const groups = []; list.forEach((e) => { let g = groups.find((x) => x.item === e.item); if (!g) groups.push(g = { item: e.item, es: [] }); g.es.push(e); });
-  const segC = ['#FF6B74', '#9FD3FF', '#FFFFFF', '#79BFFF', '#FFC94D'];
-  const d = new Date().toLocaleDateString([], { day: 'numeric', month: 'short' });
-  return `<div class="phead ph-navy" style="flex-direction:column;align-items:stretch;gap:12px">
-    <div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px">
-      <div><div class="ph-eye">${esc(shopName(S.shop))} · ${d}</div><h1>Today</h1></div>
-      <div style="text-align:right"><div class="num" style="font-size:30px;font-weight:700;line-height:1">${sold ? '−' : ''}${sold}<small style="font-size:13px"> mtr</small></div><div style="font-size:12px;color:#CFE2FF;font-weight:600;margin-top:4px">sold · +${inn} mtr in · ${list.length} entries</div></div>
-    </div>
-    ${sold ? `<div style="display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px">${groups.map((g, k) => { const m = g.es.filter((e) => e.type === 'out').reduce((a, e) => a + e.m, 0); return m ? `<div style="flex:${m};background:${segC[k % segC.length]}"></div>` : ''; }).join('')}</div>` : ''}
+  groups.forEach((g) => { g.m = r2(g.es.reduce((a, e) => a + e.m, 0)); }); groups.sort((a, b) => b.m - a.m);
+  const tot = sumOf(tab), out = tab === 'out', segC = out ? ['#FF6B74', '#FFB3B8', '#C8102E', '#FF8A3D', '#FFD1D4'] : ['#79BFFF', '#BFE0FF', '#2F7BFF', '#9FD3FF', '#5B8CFF'];
+  const d = new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' });
+  const tcard = (t) => { const on = tab === t, o = t === 'out';
+    return `<button data-act="tTab" data-id="${t}" class="ttab ${on ? 'on ' + (o ? 'r' : 'b') : ''}">
+      <span class="row" style="gap:6px;font-size:12px;font-weight:700;letter-spacing:.06em">${ic(o ? 'down' : 'up', 14, 'currentColor', 2.8)}${o ? 'SALES' : 'STOCK IN'}</span>
+      <span class="num" style="font-size:28px;font-weight:700;line-height:1.1">${sumOf(t) ? (o ? '−' : '+') : ''}${sumOf(t)}<small style="font-size:13px"> mtr</small></span>
+      <span style="font-size:11.5px;opacity:.85">${cntOf(t)} ${cntOf(t) === 1 ? 'entry' : 'entries'}</span></button>`; };
+  return `<div class="phead ph-navy" style="flex-direction:column;align-items:stretch;gap:14px">
+    <div class="row" style="justify-content:space-between"><div><div class="ph-eye">${esc(shopName(S.shop))}</div><h1>Today</h1><div style="font-size:12.5px;color:#CFE2FF;margin-top:2px">${d}</div></div>
+      <span class="ph-ic" style="width:46px;height:46px">${ic('receipt', 22, '#fff', 2.2)}</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${tcard('out')}${tcard('in')}</div>
   </div>
   <main style="padding:14px;display:flex;flex-direction:column;gap:12px">
-    ${groups.length ? `<div class="flbl">BY CARPET</div>` + groups.map((g) => {
-      const it = D.items[g.item] || { name: '?', per: 25 }, so = r2(g.es.filter((e) => e.type === 'out').reduce((a, e) => a + e.m, 0)), ii = r2(g.es.filter((e) => e.type === 'in').reduce((a, e) => a + e.m, 0));
-      return `<div class="tgrp">
-        <div class="row" style="justify-content:space-between;gap:10px"><div class="row" style="gap:10px"><span class="num fmono" style="background:var(--m${(g.item % 5) + 1},#2F7BFF)">${esc(mono(it.name))}</span><div><b style="font-size:15.5px">${esc(it.name)}</b><div class="muted" style="font-size:12px">${g.es.length} ${g.es.length === 1 ? 'entry' : 'entries'}</div></div></div>
-          <div style="text-align:right">${so ? `<div class="num" style="font-size:18px;font-weight:700;color:var(--red-text)">−${so} mtr</div>` : ''}${ii ? `<div class="num" style="font-size:15px;font-weight:700;color:#1F4FD8">+${ii} mtr</div>` : ''}</div></div>
-        <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">${g.es.map((e) => { const out = e.type === 'out', arm = S.armDel === e.id;
+    <div class="row" style="justify-content:space-between;margin:2px 4px 0"><b style="font-size:16px;color:${out ? 'var(--red-text)' : '#1F4FD8'}">${out ? 'Sales' : 'Stock In'} · by carpet</b><span class="muted" style="font-size:12.5px">${groups.length} ${groups.length === 1 ? 'carpet' : 'carpets'} · ${tot} mtr</span></div>
+    ${tot ? `<div style="display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px">${groups.map((g, k) => `<div style="flex:${g.m};background:${segC[k % segC.length]}"></div>`).join('')}</div>` : ''}
+    ${groups.length ? groups.map((g) => {
+      const it = D.items[g.item] || { name: '?', per: 25 };
+      return `<div class="tgrp ${out ? 'tr' : 'tb'}">
+        <div class="row" style="justify-content:space-between;gap:10px"><div class="row" style="gap:10px"><span class="num fmono" style="background:var(--m${(g.item % 5) + 1},#2F7BFF)">${esc(mono(it.name))}</span><div><b style="font-size:15.5px">${esc(it.name)}</b><div class="muted" style="font-size:12px">${g.es.length} ${g.es.length === 1 ? 'entry' : 'entries'} · ${rolls(g.m, it.per)}</div></div></div>
+          <div class="num" style="font-size:19px;font-weight:700;color:${out ? 'var(--red-text)' : '#1F4FD8'}">${out ? '−' : '+'}${g.m}<small style="font-size:12px"> mtr</small></div></div>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">${g.es.map((e) => { const arm = S.armDel === e.id;
           return `<div class="row" style="gap:10px;background:#fff;border-radius:12px;padding:8px 8px 8px 11px">${e.colour ? dot(e.colour, 12) : ic(out ? 'down' : 'up', 14, out ? '#E30613' : '#1F4FD8', 2.6)}<b style="font-size:13.5px;flex:1">${esc(e.colour || (out ? 'Sale' : 'Stock in'))}</b><span class="muted" style="font-size:11.5px">${fmtTime(e.ts)}</span><b class="num" style="font-size:14px;color:${out ? 'var(--red-text)' : '#1F4FD8'};min-width:64px;text-align:right">${out ? '−' : '+'}${e.m} mtr</b>
             <button class="icon-btn" data-act="del" data-id="${e.id}" aria-label="${arm ? 'Tap again to delete' : 'Delete'}" style="width:32px;height:32px;background:${arm ? 'var(--red)' : 'transparent'};color:${arm ? '#fff' : 'var(--muted)'}">${ic('trash', 15)}</button></div>`; }).join('')}</div>
-      </div>`; }).join('') : `<div class="card muted" style="text-align:center;padding:26px;font-size:14px">${S.shop ? 'No entries yet today.' : 'Log in to see your shop.'}</div>`}
-    <button class="btn" data-act="sale" style="background:var(--red);color:#fff">${ic('plus', 18, 'currentColor', 2.6)}Add sale</button>
+      </div>`; }).join('') : `<div class="card muted" style="text-align:center;padding:26px;font-size:14px">${out ? 'No sales yet today.' : 'No stock in yet today.'}</div>`}
+    <div class="tsum">
+      <div><span>Total sales</span><b class="num" style="color:var(--red-text)">${sumOf('out') ? '−' : ''}${sumOf('out')} mtr</b><small>${cntOf('out')} entries</small></div>
+      <div><span>Total stock in</span><b class="num" style="color:#1F4FD8">${sumOf('in') ? '+' : ''}${sumOf('in')} mtr</b><small>${cntOf('in')} entries</small></div>
+    </div>
+    <button class="btn" data-act="${out ? 'sale' : 'stockin'}" style="background:${out ? 'var(--red)' : '#1F4FD8'};color:#fff">${ic('plus', 18, 'currentColor', 2.6)}${out ? 'Add sale' : 'Add stock in'}</button>
     <div class="row muted" style="gap:8px;font-size:12.5px;padding:0 4px">${ic('lock', 14)}Only ${esc(shopName(S.shop))} sees this. Tap the bin twice to delete; stock is put back.</div>
   </main>`;
 }
@@ -1177,6 +1191,8 @@ document.addEventListener('click', (ev) => {
     case 'pickShopView': { S.shopSel = id; S.anim = true; const y = window.scrollY; render(); window.scrollTo(0, y); const c = document.querySelector('[data-act=pickShopView][data-id="' + id + '"]'); if (c) c.parentElement.scrollLeft = c.offsetLeft - 40; break; }
     case 'sort': S.sort = id; S.anim = true; render(); break;
     case 'toggle': S.open[id] = !S.open[id]; $('#cards').innerHTML = cardsHTML(); animateIn(); break;
+    case 'tTab': S.tTab = id; render(); break;
+    case 'chToggle': S.chopen = S.chopen || {}; S.chopen[id] = !S.chopen[id]; $('#cards').innerHTML = cardsHTML(); animateIn(); break;
     case 'ctoggle': S.copen[id] = !S.copen[id]; $('#cards').innerHTML = cardsHTML(); animateIn(); break;
     case 'pickColour': S.colour = id; render(); break;
     case 'mode': S.mode = id; render(); break;
