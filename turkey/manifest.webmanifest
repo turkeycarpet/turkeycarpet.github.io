@@ -1,6 +1,6 @@
 {
-  "name": "TURKEY – Stock",
-  "short_name": "TURKEY Stock",
+  "name": "Turkey Tracker",
+  "short_name": "Turkey Tracker",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
