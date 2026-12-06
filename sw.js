@@ -1,5 +1,5 @@
-const CACHE = 'turkey-carpet-v48';
-const FILES = ['./', 'index.html', 'app.js?v=48', 'logo.png', 'logo-wide.png', 'hero.jpg', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
+const CACHE = 'turkey-carpet-v49';
+const FILES = ['./', 'index.html', 'app.js?v=49', 'logo.png', 'logo-wide.png', 'hero.jpg', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
