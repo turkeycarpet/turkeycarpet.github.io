@@ -648,6 +648,7 @@ function cardsHTML() {
   if (S.view === 'chart') return chartHTML();
   const q = S.q.trim().toUpperCase();
   let order = D.items.map((_, i) => i).filter((i) => D.items[i].name.includes(q));
+  if (S.sort === 'az') order.sort((a, b) => D.items[a].name.localeCompare(D.items[b].name, 'en', { numeric: true }));
   if (S.sort === 'most') order.sort((a, b) => totalOf(b) - totalOf(a));
   if (S.sort === 'low') order.sort((a, b) => totalOf(a) / D.items[a].per - totalOf(b) / D.items[b].per);
   const shown = $('#shown'); if (shown) shown.textContent = order.length + ' shown';
@@ -1386,7 +1387,7 @@ setInterval(() => { if (document.visibilityState === 'visible') sync(false); }, 
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(false); });
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 // Auto-update: if a newer version is live, clear old copies and open the fresh page (works for links opened before and the Android app).
-const APP_V = 51;
+const APP_V = 52;
 async function checkUpdate() {
   try {
     const r = await fetch(new URL('/version.json?t=' + Date.now(), location.href), { cache: 'no-store' });
