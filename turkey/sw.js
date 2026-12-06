@@ -1,5 +1,5 @@
-const CACHE = 'turkey-only-v27';
-const FILES = ['./', 'index.html', '../app.js?v=50', 'logo.png', 'logo-wide.png', 'hero.jpg', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
+const CACHE = 'turkey-only-v28';
+const FILES = ['./', 'index.html', '../app.js?v=51', 'logo.png', 'logo-wide.png', 'hero.jpg', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -11,7 +11,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    fetch(e.request, { cache: 'no-cache' }).then((res) => {
+    fetch(e.request, { cache: e.request.mode === 'navigate' ? 'no-store' : 'no-cache' }).then((res) => {
       if (res.ok && new URL(e.request.url).origin === location.origin) {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(e.request, copy));

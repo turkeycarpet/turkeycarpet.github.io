@@ -1385,3 +1385,18 @@ sync(false);
 setInterval(() => { if (document.visibilityState === 'visible') sync(false); }, 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(false); });
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+// Auto-update: if a newer version is live, clear old copies and open the fresh page (works for links opened before and the Android app).
+const APP_V = 51;
+async function checkUpdate() {
+  try {
+    const r = await fetch(new URL('/version.json?t=' + Date.now(), location.href), { cache: 'no-store' });
+    const v = (await r.json()).v;
+    if (!(v > APP_V) || sessionStorage.getItem('upd' + v)) return;
+    sessionStorage.setItem('upd' + v, '1');
+    if (window.caches) await Promise.all((await caches.keys()).map((k) => caches.delete(k)));
+    if (navigator.serviceWorker) await Promise.all((await navigator.serviceWorker.getRegistrations()).map((g) => g.update().catch(() => {})));
+    location.replace(location.pathname + '?v=' + v);
+  } catch (e) {}
+}
+window.addEventListener('load', checkUpdate);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
