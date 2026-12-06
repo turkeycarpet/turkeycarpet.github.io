@@ -21,10 +21,10 @@ jobs:
           keytool -genkeypair -keystore "$KS_FILE" -storepass "$KS_PASS" -keypass "$KS_PASS" -alias turkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Turkey Carpet, O=Turkey Carpet Centre, C=IN"
           gradle -p android assembleRelease --no-daemon
       - run: |
-          mkdir -p turkey/preview && cp android/app/build/outputs/apk/release/app-release.apk turkey/preview/turkey-tracker.apk
+          cp android/app/build/outputs/apk/release/app-release.apk turkey/turkey-tracker.apk && cp turkey/turkey-tracker.apk turkey/turkey-stock.apk
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add turkey/preview/turkey-tracker.apk
-          git commit -m "Build Turkey Tracker APK preview [skip ci]" || exit 0
+          git add turkey/turkey-tracker.apk turkey/turkey-stock.apk
+          git commit -m "Build Turkey Tracker APK [skip ci]" || exit 0
           git pull --rebase origin main
           git push origin HEAD:main
