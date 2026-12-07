@@ -3,161 +3,238 @@
 <style>body{font-family:system-ui,Arial;margin:0;background:#F1F7FF;color:#0F1E3D}main{max-width:560px;margin:0 auto;padding:18px}
 button{width:100%;border:0;border-radius:16px;padding:18px;font-size:18px;font-weight:700;background:#1F4FD8;color:#fff}
 button.ok{background:#2FBF71}pre{white-space:pre-wrap;font-size:11px;background:#fff;border-radius:14px;padding:12px;max-height:50vh;overflow:auto}</style></head>
-<body><main><h2>Turkey Carpet script <small style="font-size:13px;color:#1F4FD8">v2 · colours</small></h2><p>1. Tap <b>Copy script</b>.<br>2. Tap <b>Open Apps Script</b>, select all, paste, save.</p>
-<button id="b">Copy script</button><a href="https://script.google.com/home/projects/create" target="_blank" style="display:block;text-align:center;margin-top:10px;border-radius:16px;padding:16px;font-size:17px;font-weight:700;background:#0F1E3D;color:#fff;text-decoration:none">Open Apps Script ↗</a><pre id="c">/**
+<body><main><h2>Turkey Carpet script <small style="font-size:13px;color:#1F4FD8">v3 · final</small></h2><p>1. Tap <b>Copy script</b>.<br>2. Tap <b>Open Apps Script</b> and open your existing Turkey Carpet project.<br>3. Select all the old code, paste, then Save.<br>4. Deploy → Manage deployments → ✎ Edit → Version: <b>New version</b> → Deploy.<br>(Keep the same deployment so the link stays the same.)</p>
+<button id="b">Copy script</button><a href="https://script.google.com/home" target="_blank" style="display:block;text-align:center;margin-top:10px;border-radius:16px;padding:16px;font-size:17px;font-weight:700;background:#0F1E3D;color:#fff;text-decoration:none">Open Apps Script ↗</a><pre id="c">/**
  * Turkey Carpet – Stock Tracker: Google Sheet connection.
  * Paste ALL of this into Extensions → Apps Script (replace everything), Save, then Deploy as a Web app.
- * Tabs needed: Stock, Entries, Logins (from &quot;Turkey Carpet Database&quot;).
- * Version 2: colours. Stock tab = Shop | Item | Colour | Per Roll (m) | Stock (m) | Full Rolls | Extra (m).
- * The first run turns the old Stock tab (no Colour column) into this layout by itself.
+ * Tabs needed: Stock, Entries, Logins (from "Turkey Carpet Database").
+ * Version 3 (final): edit / add carpets, colours and shops from the app (rows are named "ITEM - COLOUR").
+ * Also has general read / write for the Stock and Entries tabs, so new app features need no script change.
  */
-const DEFAULT_COLOURS = [&#x27;Red&#x27;, &#x27;Green&#x27;, &#x27;Blue&#x27;, &#x27;Brown&#x27;];
-const TZ = &#x27;Asia/Kolkata&#x27;;
+const TZ = 'Asia/Kolkata';
 
-const SHEET_ID = &#x27;1QbSIm4p6VuMz5sJFXzy3KG9mp8RsC1sUm0tG4lswQLo&#x27;;
+const SHEET_ID = '1QbSIm4p6VuMz5sJFXzy3KG9mp8RsC1sUm0tG4lswQLo';
 function sheet_(name) { return SpreadsheetApp.openById(SHEET_ID).getSheetByName(name); }
 function out_(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
-function up_(v) { return String(v == null ? &#x27;&#x27; : v).trim().toUpperCase(); }
+function up_(v) { return String(v == null ? '' : v).trim().toUpperCase(); }
 function r2_(n) { return Math.round(n * 100) / 100; }
 
 function rollsText_(m, per) {
-  if (m &lt;= 0) return &#x27;Out of stock&#x27;;
+  if (m &lt;= 0) return 'Out of stock';
   const r = Math.floor(m / per + 1e-9), x = r2_(m - r * per);
-  if (r === 0) return x + &#x27; m&#x27;;
-  return r + (r === 1 ? &#x27; roll&#x27; : &#x27; rolls&#x27;) + (x ? &#x27; + &#x27; + x + &#x27; m&#x27; : &#x27;&#x27;);
+  if (r === 0) return x + ' m';
+  return r + (r === 1 ? ' roll' : ' rolls') + (x ? ' + ' + x + ' m' : '');
 }
 
 /** All stock, for everyone (no login needed to view stock). */
-function cap_(v) { v = String(v == null ? &#x27;&#x27; : v).trim(); return v ? v.charAt(0).toUpperCase() + v.slice(1).toLowerCase() : &#x27;&#x27;; }
-
-/** Old layout (no Colour column) -&gt; new layout. Stock of each shop/item is split over the default colours in whole rolls. */
-function migrate_() {
-  const st = sheet_(&#x27;Stock&#x27;), v = st.getDataRange().getValues();
-  if (String(v[0][2]).trim().toLowerCase() === &#x27;colour&#x27;) return;
-  const out = [[&#x27;Shop&#x27;, &#x27;Item&#x27;, &#x27;Colour&#x27;, &#x27;Per Roll (m)&#x27;, &#x27;Stock (m)&#x27;, &#x27;Full Rolls&#x27;, &#x27;Extra (m)&#x27;]];
-  v.slice(1).forEach(function (r) {
-    const s = up_(r[0]), it = up_(r[1]); if (!s || !it) return;
-    const per = Number(r[2]) || 25, total = Number(r[3]) || 0, n = DEFAULT_COLOURS.length;
-    const rollsAll = Math.floor(total / per + 1e-9), extra = r2_(total - rollsAll * per);
-    DEFAULT_COLOURS.forEach(function (c, i) {
-      let rl = Math.floor(rollsAll / n) + (i &lt; rollsAll % n ? 1 : 0), m = rl * per;
-      if (i === n - 1) m = r2_(m + extra);
-      out.push([s, it, c, per, m, &#x27;&#x27;, &#x27;&#x27;]);
-    });
-  });
-  st.clear();
-  st.getRange(1, 1, out.length, 7).setValues(out);
-  for (let i = 2; i &lt;= out.length; i++) {
-    st.getRange(i, 6).setFormula(&#x27;=IF(E&#x27; + i + &#x27;=&quot;&quot;,&quot;&quot;,INT(E&#x27; + i + &#x27;/D&#x27; + i + &#x27;))&#x27;);
-    st.getRange(i, 7).setFormula(&#x27;=IF(E&#x27; + i + &#x27;=&quot;&quot;,&quot;&quot;,E&#x27; + i + &#x27;-F&#x27; + i + &#x27;*D&#x27; + i + &#x27;)&#x27;);
-  }
-  st.getRange(1, 1, 1, 7).setFontWeight(&#x27;bold&#x27;).setBackground(&#x27;#1F4FD8&#x27;).setFontColor(&#x27;#ffffff&#x27;);
-  st.getRange(2, 5, out.length - 1, 1).setBackground(&#x27;#FFF59D&#x27;);
-  const es = sheet_(&#x27;Entries&#x27;); if (String(es.getRange(1, 11).getValue()).trim() === &#x27;&#x27;) es.getRange(1, 11).setValue(&#x27;Colour&#x27;).setFontWeight(&#x27;bold&#x27;);
-}
-
 function snapshot_() {
-  const rows = sheet_(&#x27;Stock&#x27;).getDataRange().getValues().slice(1);
-  const items = [], shops = [], stock = {}, colours = {}, cstock = {};
+  const rows = sheet_('Stock').getDataRange().getValues().slice(1);
+  const items = [], shops = [], stock = {};
   rows.forEach(function (r) {
-    const s = up_(r[0]), it = up_(r[1]), c = cap_(r[2]);
+    const s = up_(r[0]), it = up_(r[1]);
     if (!s || !it) return;
-    const per = Number(r[3]) || 25, m = Number(r[4]) || 0;
+    const per = Number(r[2]) || 25, m = Number(r[3]) || 0;
     if (shops.indexOf(s) &lt; 0) shops.push(s);
     if (!items.some(function (x) { return x.name === it; })) items.push({ name: it, per: per });
-    stock[it] = stock[it] || {}; stock[it][s] = r2_((stock[it][s] || 0) + m);
-    if (c) {
-      colours[it] = colours[it] || []; if (colours[it].indexOf(c) &lt; 0) colours[it].push(c);
-      cstock[it] = cstock[it] || {}; cstock[it][c] = cstock[it][c] || {}; cstock[it][c][s] = m;
-    }
+    (stock[it] = stock[it] || {})[s] = m;
   });
-  return { ok: true, v: 2, items: items, shops: shops, stock: stock, colours: colours, cstock: cstock, updatedAt: Date.now() };
+  return { ok: true, items: items, shops: shops, stock: stock, updatedAt: Date.now() };
 }
 
 /** Returns the shop name for a valid username + password hash, else null. */
 function login_(user, hash) {
-  const rows = sheet_(&#x27;Logins&#x27;).getDataRange().getValues().slice(1);
+  const rows = sheet_('Logins').getDataRange().getValues().slice(1);
   for (let i = 0; i &lt; rows.length; i++) {
-    if (String(rows[i][0]).trim().toLowerCase() === String(user || &#x27;&#x27;).trim().toLowerCase() &amp;&amp;
-        String(rows[i][2]).trim() === String(hash || &#x27;&#x27;).trim()) return up_(rows[i][1]);
+    if (String(rows[i][0]).trim().toLowerCase() === String(user || '').trim().toLowerCase() &amp;&amp;
+        String(rows[i][2]).trim() === String(hash || '').trim()) return up_(rows[i][1]);
   }
   return null;
 }
 
-/** One shop&#x27;s entries from the last 60 days (other shops cannot see them). */
+/** One shop's entries from the last 60 days (other shops cannot see them). */
 function entriesFor_(shop) {
-  const rows = sheet_(&#x27;Entries&#x27;).getDataRange().getValues().slice(1);
+  const rows = sheet_('Entries').getDataRange().getValues().slice(1);
   const since = Date.now() - 60 * 24 * 3600 * 1000, list = [];
   rows.forEach(function (r) {
     if (up_(r[3]) !== shop || Number(r[9]) &lt; since) return;
-    list.push({ id: String(r[0]), ts: Number(r[9]), shop: shop, item: up_(r[4]), colour: cap_(r[10]), type: String(r[5]) === &#x27;Sale&#x27; ? &#x27;out&#x27; : &#x27;in&#x27;, m: Number(r[6]) });
+    list.push({ id: String(r[0]), ts: Number(r[9]), shop: shop, item: up_(r[4]), type: String(r[5]) === 'Sale' ? 'out' : 'in', m: Number(r[6]) });
   });
   return list;
 }
 
-function findStockRow_(values, shop, item, colour) {
-  const c = cap_(colour);
-  for (let i = 1; i &lt; values.length; i++) if (up_(values[i][0]) === shop &amp;&amp; up_(values[i][1]) === item &amp;&amp; (!c || cap_(values[i][2]) === c)) return i;
+function findStockRow_(values, shop, item) {
+  for (let i = 1; i &lt; values.length; i++) if (up_(values[i][0]) === shop &amp;&amp; up_(values[i][1]) === item) return i;
   return -1;
 }
 
-function ensureMigrated_() {
-  const st = sheet_(&#x27;Stock&#x27;); if (String(st.getRange(1, 3).getValue()).trim().toLowerCase() === &#x27;colour&#x27;) return;
-  const lock = LockService.getScriptLock(); lock.waitLock(20000);
-  try { migrate_(); } finally { lock.releaseLock(); }
+
+const SEP = ' - ';
+function base_(key) { key = up_(key); const k = key.indexOf(SEP); return k &lt; 0 ? key : key.slice(0, k).trim(); }
+function col_(key) { key = up_(key); const k = key.indexOf(SEP); return k &lt; 0 ? '' : key.slice(k + SEP.length).trim(); }
+function key_(item, colour) { return colour ? up_(item) + SEP + up_(colour) : up_(item); }
+function shopsIn_(v) { const l = []; v.slice(1).forEach(function (r) { const s = up_(r[0]); if (s &amp;&amp; l.indexOf(s) &lt; 0) l.push(s); }); return l; }
+
+/** Edit or add a carpet. b: { old (empty = new carpet), name, per, colours: [[oldColour or '', newColour], ...] } */
+function saveItem_(b) {
+  const st = sheet_('Stock'), es = sheet_('Entries');
+  const old = up_(b.old), name = up_(b.name), per = Number(b.per) || 0;
+  if (!name) return 'Enter the carpet name';
+  if (!(per &gt; 0)) return 'Enter metres per roll';
+  const pairs = (b.colours || []).map(function (p) { return [up_(p[0]), up_(p[1])]; }).filter(function (p) { return p[1]; });
+  let v = st.getDataRange().getValues();
+  if (name !== old &amp;&amp; v.slice(1).some(function (r) { return base_(r[1]) === name; })) return name + ' is already in the list';
+  const shops = shopsIn_(v);
+  if (!old) {
+    const rows = [];
+    shops.forEach(function (s) { (pairs.length ? pairs : [['', '']]).forEach(function (p) { rows.push([s, key_(name, p[1]), per, 0]); }); });
+    if (rows.length) st.getRange(st.getLastRow() + 1, 1, rows.length, 4).setValues(rows);
+    return '';
+  }
+  const keep = {}; pairs.forEach(function (p) { if (p[0]) keep[p[0]] = p[1]; });
+  const mine = v.slice(1).some(function (r) { return base_(r[1]) === old &amp;&amp; col_(r[1]); });
+  // stock rows: rename, set per, remove dropped colours (only when empty)
+  for (let i = v.length - 1; i &gt;= 1; i--) {
+    if (base_(v[i][1]) !== old) continue;
+    const c = col_(v[i][1]);
+    if (c &amp;&amp; !(c in keep)) {
+      if ((Number(v[i][3]) || 0) &gt; 0) return capW_(c) + ' still has ' + v[i][3] + ' m in ' + up_(v[i][0]) + '. Make it 0 first.';
+      continue;
+    }
+  }
+  for (let i = v.length - 1; i &gt;= 1; i--) {
+    if (base_(v[i][1]) !== old) continue;
+    const c = col_(v[i][1]);
+    if (c &amp;&amp; !(c in keep)) { st.deleteRow(i + 1); continue; }
+    st.getRange(i + 1, 2, 1, 2).setValues([[key_(name, c ? keep[c] : ''), per]]);
+  }
+  // new colours: a 0 row in every shop
+  const add = pairs.filter(function (p) { return !p[0]; });
+  if (add.length) {
+    const rows = [];
+    shops.forEach(function (s) { add.forEach(function (p) { rows.push([s, key_(name, p[1]), per, 0]); }); });
+    st.getRange(st.getLastRow() + 1, 1, rows.length, 4).setValues(rows);
+  }
+  // history keeps the new names
+  const ev = es.getDataRange().getValues();
+  for (let i = 1; i &lt; ev.length; i++) {
+    if (base_(ev[i][4]) !== old) continue;
+    const c = col_(ev[i][4]);
+    es.getRange(i + 1, 5).setValue(key_(name, c &amp;&amp; keep[c] ? keep[c] : c));
+  }
+  return '';
+}
+function capW_(c) { return String(c).toLowerCase().replace(/(^|\s)\S/g, function (x) { return x.toUpperCase(); }); }
+
+/** Edit or add a shop. b: { old (empty = new shop), name, newUser, newHash (empty = keep password) } */
+function saveShop_(b) {
+  const st = sheet_('Stock'), es = sheet_('Entries'), lg = sheet_('Logins');
+  const old = up_(b.old), name = up_(b.name), nu = String(b.newUser || '').trim().toLowerCase(), nh = String(b.newHash || '').trim();
+  if (!name) return 'Enter the shop name';
+  if (!nu) return 'Enter the login username';
+  let v = st.getDataRange().getValues();
+  const shops = shopsIn_(v);
+  if (name !== old &amp;&amp; shops.indexOf(name) &gt;= 0) return name + ' is already a shop';
+  const lv = lg.getDataRange().getValues();
+  for (let i = 1; i &lt; lv.length; i++) if (String(lv[i][0]).trim().toLowerCase() === nu &amp;&amp; up_(lv[i][1]) !== old) return 'Username ' + nu + ' is already used';
+  if (!old) {
+    if (!nh) return 'Enter a password';
+    lg.appendRow([nu, name, nh]);
+    const seen = {}, rows = [];
+    v.slice(1).forEach(function (r) { const k = up_(r[1]); if (k &amp;&amp; !seen[k]) { seen[k] = 1; rows.push([name, k, Number(r[2]) || 25, 0]); } });
+    if (rows.length) st.getRange(st.getLastRow() + 1, 1, rows.length, 4).setValues(rows);
+    return '';
+  }
+  for (let i = 1; i &lt; v.length; i++) if (up_(v[i][0]) === old) st.getRange(i + 1, 1).setValue(name);
+  const ev = es.getDataRange().getValues();
+  for (let i = 1; i &lt; ev.length; i++) if (up_(ev[i][3]) === old) es.getRange(i + 1, 4).setValue(name);
+  let found = false;
+  for (let i = 1; i &lt; lv.length; i++) if (up_(lv[i][1]) === old) { found = true; lg.getRange(i + 1, 1, 1, 2).setValues([[nu, name]]); if (nh) lg.getRange(i + 1, 3).setValue(nh); }
+  if (!found) { if (!nh) return 'Enter a password for this shop'; lg.appendRow([nu, name, nh]); }
+  return '';
 }
 
-function doGet() { ensureMigrated_(); return out_(snapshot_()); }
+/** General read / write (Stock and Entries tabs only; Logins changes only through saveShop). */
+const OPEN_TABS = ['Stock', 'Entries'];
+function batch_(ops) {
+  for (let k = 0; k &lt; (ops || []).length; k++) {
+    const o = ops[k]; if (OPEN_TABS.indexOf(o.tab) &lt; 0) return 'Tab not allowed: ' + o.tab;
+    const sh = sheet_(o.tab);
+    if (o.op === 'set') sh.getRange(Number(o.row), Number(o.col), o.values.length, o.values[0].length).setValues(o.values);
+    else if (o.op === 'append') { if (o.values.length) sh.getRange(sh.getLastRow() + 1, 1, o.values.length, o.values[0].length).setValues(o.values); }
+    else if (o.op === 'delete') sh.deleteRow(Number(o.row));
+    else return 'Unknown op';
+  }
+  return '';
+}
+
+function doGet() { return out_(snapshot_()); }
 
 function doPost(e) {
   let b;
-  try { b = JSON.parse(e.postData.contents); } catch (err) { return out_({ ok: false, error: &#x27;Bad request&#x27; }); }
+  try { b = JSON.parse(e.postData.contents); } catch (err) { return out_({ ok: false, error: 'Bad request' }); }
   const shop = login_(b.user, b.hash);
-  if (!shop) return out_({ ok: false, error: &#x27;Wrong username or password&#x27; });
-  ensureMigrated_();
+  if (!shop) return out_({ ok: false, error: 'Wrong username or password' });
 
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    if (b.action === &#x27;login&#x27; || b.action === &#x27;entries&#x27;) {
+    if (b.action === 'login' || b.action === 'entries') {
       const s = snapshot_(); s.shop = shop; s.entries = entriesFor_(shop); return out_(s);
     }
 
-    const st = sheet_(&#x27;Stock&#x27;), v = st.getDataRange().getValues();
+    const st = sheet_('Stock'), v = st.getDataRange().getValues();
 
-    if (b.action === &#x27;entry&#x27;) {
-      const item = up_(b.item), colour = cap_(b.colour), m = r2_(Number(b.m)), type = b.type === &#x27;in&#x27; ? &#x27;in&#x27; : &#x27;out&#x27;;
-      if (!(m &gt; 0)) return out_({ ok: false, error: &#x27;Enter the metres&#x27; });
-      if (!colour) return out_({ ok: false, error: &#x27;Choose a colour&#x27; });
-      const row = findStockRow_(v, shop, item, colour);
-      if (row &lt; 0) return out_({ ok: false, error: item + &#x27; &#x27; + colour + &#x27; is not listed for &#x27; + shop });
-      const per = Number(v[row][3]) || 25, now = Number(v[row][4]) || 0;
-      const after = r2_(type === &#x27;out&#x27; ? now - m : now + m);
-      if (after &lt; 0) return out_({ ok: false, error: &#x27;More than the &#x27; + colour + &#x27; stock in &#x27; + shop + &#x27; (&#x27; + now + &#x27; m)&#x27; });
-      st.getRange(row + 1, 5).setValue(after);
+    if (b.action === 'entry') {
+      const item = up_(b.item), m = r2_(Number(b.m)), type = b.type === 'in' ? 'in' : 'out';
+      if (!(m &gt; 0)) return out_({ ok: false, error: 'Enter the metres' });
+      const row = findStockRow_(v, shop, item);
+      if (row &lt; 0) return out_({ ok: false, error: item + ' is not listed for ' + shop });
+      const per = Number(v[row][2]) || 25, now = Number(v[row][3]) || 0;
+      const after = r2_(type === 'out' ? now - m : now + m);
+      if (after &lt; 0) return out_({ ok: false, error: 'More than the stock in ' + shop + ' (' + now + ' m)' });
+      st.getRange(row + 1, 4).setValue(after);
       const d = new Date(), id = Utilities.getUuid().slice(0, 8);
-      sheet_(&#x27;Entries&#x27;).appendRow([id, Utilities.formatDate(d, TZ, &#x27;yyyy-MM-dd&#x27;), Utilities.formatDate(d, TZ, &#x27;hh:mm a&#x27;),
-        shop, item, type === &#x27;out&#x27; ? &#x27;Sale&#x27; : &#x27;Stock in&#x27;, m, rollsText_(m, per), String(b.user), d.getTime(), colour]);
+      sheet_('Entries').appendRow([id, Utilities.formatDate(d, TZ, 'yyyy-MM-dd'), Utilities.formatDate(d, TZ, 'hh:mm a'),
+        shop, item, type === 'out' ? 'Sale' : 'Stock in', m, rollsText_(m, per), String(b.user), d.getTime()]);
       const s = snapshot_(); s.shop = shop; s.entries = entriesFor_(shop); s.id = id; return out_(s);
     }
 
-    if (b.action === &#x27;delete&#x27;) {
-      const es = sheet_(&#x27;Entries&#x27;), ev = es.getDataRange().getValues();
+    if (b.action === 'delete') {
+      const es = sheet_('Entries'), ev = es.getDataRange().getValues();
       for (let i = 1; i &lt; ev.length; i++) {
         if (String(ev[i][0]) === String(b.id) &amp;&amp; up_(ev[i][3]) === shop) {
-          const row = findStockRow_(v, shop, up_(ev[i][4]), ev[i][10]);
+          const row = findStockRow_(v, shop, up_(ev[i][4]));
           if (row &gt;= 0) {
-            const now = Number(v[row][4]) || 0, m = Number(ev[i][6]) || 0;
-            st.getRange(row + 1, 5).setValue(r2_(String(ev[i][5]) === &#x27;Sale&#x27; ? now + m : now - m));
+            const now = Number(v[row][3]) || 0, m = Number(ev[i][6]) || 0;
+            st.getRange(row + 1, 4).setValue(r2_(String(ev[i][5]) === 'Sale' ? now + m : now - m));
           }
           es.deleteRow(i + 1);
           const s = snapshot_(); s.shop = shop; s.entries = entriesFor_(shop); return out_(s);
         }
       }
-      return out_({ ok: false, error: &#x27;Entry not found&#x27; });
+      return out_({ ok: false, error: 'Entry not found' });
     }
 
-    return out_({ ok: false, error: &#x27;Unknown action&#x27; });
+    if (b.action === 'read') {
+      const tabs = {}; OPEN_TABS.forEach(function (t) { tabs[t] = sheet_(t).getDataRange().getValues(); });
+      return out_({ ok: true, shop: shop, tabs: tabs });
+    }
+    if (b.action === 'batch') {
+      const err = batch_(b.ops);
+      if (err) return out_({ ok: false, error: err });
+      SpreadsheetApp.flush();
+      const s = snapshot_(); s.shop = shop; s.entries = entriesFor_(shop); return out_(s);
+    }
+
+    if (b.action === 'saveItem' || b.action === 'saveShop') {
+      const err = b.action === 'saveItem' ? saveItem_(b) : saveShop_(b);
+      if (err) return out_({ ok: false, error: err });
+      SpreadsheetApp.flush();
+      const me = b.action === 'saveShop' &amp;&amp; up_(b.old) === shop ? up_(b.name) : shop;
+      const s = snapshot_(); s.shop = me; s.entries = entriesFor_(me); return out_(s);
+    }
+
+    return out_({ ok: false, error: 'Unknown action' });
   } finally {
     lock.releaseLock();
   }
