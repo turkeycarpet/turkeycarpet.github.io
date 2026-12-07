@@ -182,7 +182,7 @@ function go(screen) { S.screen = screen; S.anim = true; render(); window.scrollT
 
 
 /* ---------- Google Sheet connection (all shops share one stock) ---------- */
-const API = 'https://script.google.com/macros/s/AKfycbxU0zst6VZ-dI6A5blcFyHJsWn8pcl91vBcczLDzep0RGkYMW3Y-0EUsLqKGI915v9XWQ/exec';
+const API = 'https://script.google.com/macros/s/AKfycbyenxedzgYQFgm5eVU93UtTQjDSmda_HN1C2V-UO7wMlQpBnTAadze3W9HYHdeigMg/exec';
 const Cloud = {
   auth() { try { return JSON.parse(localStorage.getItem(PFX + 'auth')); } catch (e) { return null; } },
   setAuth(a) { try { a ? localStorage.setItem(PFX + 'auth', JSON.stringify(a)) : localStorage.removeItem(PFX + 'auth'); } catch (e) {} },
@@ -895,6 +895,7 @@ const SET_MENU = [
   ['stock', 'Add stock', 'Add rolls to a shop', 'box'],
   ['sales', 'Sales', 'All past sales of your shop', 'receipt']
 ];
+const pencil = (act, id) => `<button type="button" data-act="${act}" data-id="${id}" aria-label="Edit" style="flex:none;width:38px;height:38px;border-radius:19px;border:0;background:#EAF2FF;color:#1F4FD8;display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>`;
 const field = 'width:100%;border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;font-size:16px;background:var(--bg);outline-color:var(--blue)';
 const lbl = 'display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700';
 function setHeader(title, sub) {
@@ -942,7 +943,17 @@ function setSubHTML() {
   }
   if (sb === 'items') {
     return setHeader('Add items', 'SETTINGS') + `<main style="padding:16px;display:flex;flex-direction:column;gap:12px">
-      <form id="fItemAdd" class="card" style="display:flex;flex-direction:column;gap:12px">
+      ${S.editItem != null && D.items[S.editItem] ? (() => { const ei = S.editItem, x = D.items[ei], cs = colsOf(ei); return `<form id="fItemEdit" class="card" style="display:flex;flex-direction:column;gap:12px;border:2px solid #9DB8E8">
+        <div class="row" style="justify-content:space-between"><b style="font-size:16px">Edit ${esc(x.name)}</b><button type="button" class="icon-btn" data-act="editCancel" aria-label="Cancel" style="width:34px;height:34px;background:#DCEBFF;color:#1F4FD8">${ic('close', 16, '#1F4FD8', 2.8)}</button></div>
+        <label style="${lbl}">Item name<input name="name" required autocapitalize="characters" value="${esc(x.name)}" style="${field}"></label>
+        <label style="${lbl}">Metres per roll<input name="per" type="number" inputmode="decimal" min="1" step="0.5" required value="${x.per}" style="${field}"></label>
+        <div id="colFields" style="display:flex;flex-direction:column;gap:12px">
+          ${(cs.length ? cs : ['']).map((c, k) => `<label class="colrow" style="${lbl}">Colour ${k + 1}<span class="row" style="gap:8px"><input name="col" data-old="${esc(c)}" autocapitalize="words" value="${esc(c)}" placeholder="e.g. Red" style="${field}"><button type="button" data-act="colDel" aria-label="Remove colour" style="flex:none;width:44px;height:48px;border-radius:12px;border:1.5px solid #F3C6C6;background:#FFF4F4;color:#C8102E;display:flex;align-items:center;justify-content:center">${ic('trash', 17, 'currentColor', 2.2)}</button></span></label>`).join('')}
+        </div>
+        <button type="button" data-act="addColField" style="align-self:flex-start;border:1.5px dashed #9DB8E8;background:#F4F8FF;color:#1F4FD8;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px">${ic('plus', 16, 'currentColor', 2.6)}Add colour</button>
+        <span class="muted" style="font-size:12px;line-height:1.4">Saved straight to the Google Sheet. A colour can be removed only when its stock is 0 in every shop.</span>
+        <button class="btn" type="submit" style="background:#1F4FD8;color:#fff">${ic('check', 18, 'currentColor', 2.6)}Save changes</button>
+      </form>`; })() : `<form id="fItemAdd" class="card" style="display:flex;flex-direction:column;gap:12px">
         <b style="font-size:16px">New carpet item</b>
         <label style="${lbl}">Item name<input name="name" required autocapitalize="characters" placeholder="e.g. TABRIZ" style="${field}"></label>
         <label style="${lbl}">Metres per roll<input name="per" type="number" inputmode="decimal" min="1" step="0.5" required placeholder="25" style="${field}"></label>
@@ -951,27 +962,34 @@ function setSubHTML() {
         </div>
         <button type="button" data-act="addColField" style="align-self:flex-start;border:1.5px dashed #9DB8E8;background:#F4F8FF;color:#1F4FD8;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px">${ic('plus', 16, 'currentColor', 2.6)}Add colour</button>
         <button class="btn" type="submit" style="background:var(--red);color:#fff">${ic('plus', 18, 'currentColor', 2.6)}Add item</button>
-      </form>
+      </form>`}
       <div class="card" style="padding:4px 16px">${D.items.map((x, i) => { const cs = colsOf(i), op = !!(S.iOpen || {})[i];
-        return `<div style="border-bottom:1px solid #EEF3F8"><button ${cs.length ? `data-act="iOpen" data-id="${i}"` : ''} class="list-item" style="width:100%;border:0;background:transparent;text-align:left;color:var(--ink);border-bottom:0">
+        return `<div style="border-bottom:1px solid #EEF3F8"><div class="row" style="gap:4px"><button ${cs.length ? `data-act="iOpen" data-id="${i}"` : ''} class="list-item" style="flex:1;min-width:0;border:0;background:transparent;text-align:left;color:var(--ink);border-bottom:0">
         <span class="num" style="width:36px;height:36px;flex:none;border-radius:11px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">${esc(mono(x.name))}</span>
         <span style="flex:1;min-width:0"><b style="display:block;font-size:14px">${esc(x.name)}</b>${cs.length ? `<span class="row" style="gap:6px;margin-top:3px;font-size:12px;font-weight:600"><span style="display:flex">${cs.slice(0, 6).map((c, k) => `<span style="width:12px;height:12px;border-radius:6px;background:${chex(c)};border:2px solid #fff;margin-left:${k ? -4 : 0}px"></span>`).join('')}</span><span class="muted">${cs.length} ${cs.length === 1 ? 'colour' : 'colours'}</span></span>` : `<span class="muted" style="font-size:12px">No colours</span>`}</span>
-        <span class="muted" style="font-size:13px">${x.per} mtr/roll</span>${cs.length ? ic('chev', 18, '#E30613', 2.4, `style="flex:none;transform:rotate(${op ? 180 : 0}deg);transition:transform .3s"`) : ''}</button>
+        <span class="muted" style="font-size:13px">${x.per} mtr/roll</span>${cs.length ? ic('chev', 18, '#E30613', 2.4, `style="flex:none;transform:rotate(${op ? 180 : 0}deg);transition:transform .3s"`) : ''}</button>${pencil('itemEdit', i)}</div>
         ${op ? `<div style="display:flex;flex-wrap:wrap;gap:8px;padding:0 0 14px 48px">${cs.map((c) => `<span class="row" style="gap:6px;background:var(--surface2,#F2F6FC);border-radius:999px;padding:6px 11px 6px 7px;font-size:13px;font-weight:700"><span style="width:14px;height:14px;border-radius:7px;background:${chex(c)}"></span>${esc(c)}</span>`).join('')}</div>` : ''}</div>`; }).join('')}</div>
     </main>`;
   }
   if (sb === 'shops') {
     return setHeader('Add shops', 'SETTINGS') + `<main style="padding:16px;display:flex;flex-direction:column;gap:12px">
-      <form id="fShopAdd" class="card" style="display:flex;flex-direction:column;gap:12px">
+      ${S.editShop && SHOPS.find((x) => x.id === S.editShop) ? (() => { const x = SHOPS.find((y) => y.id === S.editShop), u = Object.keys(D.logins).find((k) => D.logins[k][0] === x.id) || ''; return `<form id="fShopEdit" class="card" style="display:flex;flex-direction:column;gap:12px;border:2px solid #9DB8E8">
+        <div class="row" style="justify-content:space-between"><b style="font-size:16px">Edit ${esc(x.name)}</b><button type="button" class="icon-btn" data-act="editCancel" aria-label="Cancel" style="width:34px;height:34px;background:#DCEBFF;color:#1F4FD8">${ic('close', 16, '#1F4FD8', 2.8)}</button></div>
+        <label style="${lbl}">Shop name<input name="name" required autocapitalize="characters" value="${esc(x.name)}" ${ONLY ? 'readonly' : ''} style="${field}${ONLY ? ';opacity:.6' : ''}">${ONLY ? `<span class="muted" style="font-size:11.5px;font-weight:600">The name can be changed in the all-shops app.</span>` : ''}</label>
+        <label style="${lbl}">Login username<input name="user" required autocapitalize="none" value="${esc(u)}" style="${field}"></label>
+        <label style="${lbl}">New password<input name="pass" minlength="4" placeholder="Leave empty to keep the same" style="${field}"></label>
+        <span class="muted" style="font-size:12px;line-height:1.4">Saved straight to the Google Sheet.</span>
+        <button class="btn" type="submit" style="background:#1F4FD8;color:#fff">${ic('check', 18, 'currentColor', 2.6)}Save changes</button>
+      </form>`; })() : `<form id="fShopAdd" class="card" style="display:flex;flex-direction:column;gap:12px">
         <b style="font-size:16px">New shop</b>
         <label style="${lbl}">Shop name<input name="name" required autocapitalize="characters" placeholder="e.g. KODENCHERI" style="${field}"></label>
         <label style="${lbl}">Login username<input name="user" required autocapitalize="none" placeholder="e.g. kodencheri" style="${field}"></label>
         <label style="${lbl}">Login password<input name="pass" required placeholder="At least 4 characters" minlength="4" style="${field}"></label>
         <button class="btn" type="submit" style="background:var(--red);color:#fff">${ic('plus', 18, 'currentColor', 2.6)}Add shop</button>
-      </form>
+      </form>`}
       <div class="card" style="padding:4px 16px">${SHOPS.map((x) => `<div class="list-item">
         <span style="width:12px;height:12px;border-radius:6px;background:${x.dot}"></span><b style="flex:1;font-size:14px">${esc(x.name)}</b>
-        <span class="muted" style="font-size:13px">${esc(Object.keys(D.logins).find((u) => D.logins[u][0] === x.id) || '')}</span></div>`).join('')}</div>
+        <span class="muted" style="font-size:13px">${esc(Object.keys(D.logins).find((u) => D.logins[u][0] === x.id) || '')}</span>${pencil('shopEdit', x.id)}</div>`).join('')}</div>
     </main>`;
   }
   if (sb === 'stock') {
@@ -1232,8 +1250,12 @@ document.addEventListener('click', (ev) => {
     case 'sort': S.sort = id; S.anim = true; render(); break;
     case 'toggle': S.open[id] = !S.open[id]; $('#cards').innerHTML = cardsHTML(); animateIn(); break;
     case 'tTab': S.tTab = id; render(); break;
+    case 'itemEdit': S.editItem = +id; S.editShop = null; render(); scrollTo({ top: 0, behavior: 'smooth' }); break;
+    case 'shopEdit': S.editShop = id; S.editItem = null; render(); scrollTo({ top: 0, behavior: 'smooth' }); break;
+    case 'editCancel': S.editItem = null; S.editShop = null; render(); break;
+    case 'colDel': { const w = $('#colFields'), row = b.closest('.colrow'); if (!w || !row) break; if (w.children.length > 1) row.remove(); else { const inp = row.querySelector('input'); inp.value = ''; inp.dataset.old = inp.dataset.old || ''; row.dataset.cleared = '1'; } [...w.children].forEach((l, k) => { l.firstChild.textContent = 'Colour ' + (k + 1); }); break; }
     case 'iOpen': S.iOpen = S.iOpen || {}; S.iOpen[id] = !S.iOpen[id]; render(); break;
-    case 'addColField': { const w = $('#colFields'); if (!w) break; const n = w.children.length + 1, l = w.firstElementChild.cloneNode(true); l.firstChild.textContent = 'Colour ' + n; const inp = l.querySelector('input'); inp.value = ''; w.appendChild(l); inp.focus(); break; }
+    case 'addColField': { const w = $('#colFields'); if (!w) break; const n = w.children.length + 1, l = w.firstElementChild.cloneNode(true); l.firstChild.textContent = 'Colour ' + n; const inp = l.querySelector('input'); inp.value = ''; inp.dataset.old = ''; delete l.dataset.cleared; w.appendChild(l); inp.focus(); break; }
     case 'tOpen': S.tOpen = S.tOpen || {}; S.tOpen[id] = !S.tOpen[id]; render(); break;
     case 'chToggle': S.chopen = S.chopen || {}; S.chopen[id] = !S.chopen[id]; $('#cards').innerHTML = cardsHTML(); animateIn(); break;
     case 'ctoggle': S.copen[id] = !S.copen[id]; $('#cards').innerHTML = cardsHTML(); animateIn(); break;
@@ -1305,6 +1327,36 @@ document.addEventListener('change', (ev) => {
 
 document.addEventListener('submit', (ev) => {
   const id = ev.target.id;
+  if (id === 'fItemEdit' || id === 'fShopEdit') {
+    ev.preventDefault();
+    const f = new FormData(ev.target);
+    if (!S.shop || !Cloud.auth()) { toast('Log in first to save changes'); S.next = 'settings'; go('login'); return; }
+    const fail = (e) => toast(/fetch|network|json/i.test(e.message) ? 'No internet. Not saved.' : /unknown action/i.test(e.message) ? 'Update the Google Sheet script first (see the steps).' : e.message);
+    if (id === 'fItemEdit') {
+      const i = S.editItem, x = D.items[i], name = String(f.get('name')).trim().toUpperCase(), per = parseFloat(f.get('per'));
+      if (!name || !(per > 0)) { toast('Enter the name and metres per roll'); return; }
+      if (name !== x.name && D.items.some((y) => y.name === name)) { toast(name + ' already exists'); return; }
+      const pairs = [...ev.target.querySelectorAll('#colFields input')].map((inp) => [inp.dataset.old || '', capW(inp.value.trim())]).filter((p) => p[1]);
+      if (new Set(pairs.map((p) => p[1])).size !== pairs.length) { toast('The same colour is there twice'); return; }
+      toast('Saving…');
+      Cloud.post({ action: 'saveItem', old: x.name, name, per, colours: pairs }).then((j) => {
+        x.name = name; x.per = per; applySnap(j); S.editItem = null; toast(name + ' saved'); render();
+      }).catch(fail);
+    } else {
+      const sh = SHOPS.find((y) => y.id === S.editShop), name = ONLY ? sh.name : String(f.get('name')).trim().toUpperCase(), user = String(f.get('user')).trim().toLowerCase(), pass = String(f.get('pass') || '');
+      if (!name || !user) { toast('Enter the shop name and username'); return; }
+      if (pass && pass.length < 4) { toast('Password needs at least 4 characters'); return; }
+      const oldUser = Object.keys(D.logins).find((k) => D.logins[k][0] === sh.id) || '';
+      toast('Saving…');
+      (pass ? sha256(pass) : Promise.resolve('')).then((h) => Cloud.post({ action: 'saveShop', old: sh.name, name, newUser: user, newHash: h }).then((j) => {
+        sh.name = name;
+        const keep = D.logins[oldUser] || [sh.id, '']; if (oldUser) delete D.logins[oldUser]; D.logins[user] = [sh.id, h || keep[1]];
+        const a = Cloud.auth(); if (a && a.user === oldUser) { Cloud.setAuth({ user, hash: h || a.hash }); try { localStorage.setItem(PFX + 'user', user); } catch (e) {} }
+        applySnap(j); S.editShop = null; toast(name + ' saved'); render();
+      })).catch(fail);
+    }
+    return;
+  }
   if (id === 'fItemAdd' || id === 'fShopAdd' || id === 'fStockAdd') {
     ev.preventDefault();
     const f = new FormData(ev.target);
@@ -1313,20 +1365,22 @@ document.addEventListener('submit', (ev) => {
       if (!name || !(per > 0)) return;
       if (D.items.some((x) => x.name === name)) { toast(name + ' already exists'); return; }
       const cols = [...new Set(f.getAll('col').map((c) => capW(String(c).trim())).filter(Boolean))];
-      D.items.push({ name, per }); D.stock.push({});
-      if (cols.length) { D.cols = D.cols || {}; D.cst = D.cst || {}; D.cols[name] = cols; D.cst[name] = {}; cols.forEach((c) => { D.cst[name][c] = {}; }); }
-      Store.save(D); toast(name + (cols.length ? ' with ' + cols.length + (cols.length === 1 ? ' colour' : ' colours') : '') + ' added. Also add its rows in the Google Sheet (Stock tab).'); render();
+      if (!S.shop || !Cloud.auth()) { toast('Log in first to add items'); S.next = 'settings'; go('login'); return; }
+      toast('Saving…');
+      Cloud.post({ action: 'saveItem', old: '', name, per, colours: cols.map((c) => ['', c]) }).then((j) => {
+        applySnap(j); toast(name + (cols.length ? ' with ' + cols.length + (cols.length === 1 ? ' colour' : ' colours') : '') + ' added'); render();
+      }).catch((e) => toast(/fetch|network|json/i.test(e.message) ? 'No internet. Not saved.' : /unknown action/i.test(e.message) ? 'Update the Google Sheet script first (see the steps).' : e.message));
     }
     if (id === 'fShopAdd') {
       const name = String(f.get('name')).trim().toUpperCase(), user = String(f.get('user')).trim().toLowerCase(), pass = String(f.get('pass'));
       if (!name || !user || pass.length < 4) return;
       if (SHOPS.some((x) => x.name === name)) { toast(name + ' already exists'); return; }
       if (D.logins[user]) { toast('Username ' + user + ' is taken'); return; }
-      let n = SHOPS.length + 1; while (SHOPS.some((x) => x.id === 's' + n)) n++;
-      const sid = 's' + n;
-      SHOPS.push({ id: sid, name, dot: DOTS[(n - 1) % DOTS.length] }); D.logins[user] = [sid, ''];
-      Store.save(D); toast(name + ' added. Also add it in the Google Sheet (Stock + Logins tabs).'); render();
-      sha256(pass).then((h) => { D.logins[user][1] = h; Store.save(D); });
+      if (!S.shop || !Cloud.auth()) { toast('Log in first to add shops'); S.next = 'settings'; go('login'); return; }
+      toast('Saving…');
+      sha256(pass).then((h) => Cloud.post({ action: 'saveShop', old: '', name, newUser: user, newHash: h }).then((j) => {
+        const sid = shopIdByName(name); D.logins[user] = [sid, h]; applySnap(j); toast(name + ' added'); render();
+      })).catch((e) => toast(/fetch|network|json/i.test(e.message) ? 'No internet. Not saved.' : /unknown action/i.test(e.message) ? 'Update the Google Sheet script first (see the steps).' : e.message));
     }
     if (id === 'fStockAdd') {
       const shop = S.stShop || S.shop || SHOPS[0].id, i = +f.get('item'), it = D.items[i];
@@ -1387,7 +1441,7 @@ setInterval(() => { if (document.visibilityState === 'visible') sync(false); }, 
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(false); });
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 // Auto-update: if a newer version is live, clear old copies and open the fresh page (works for links opened before and the Android app).
-const APP_V = 52;
+const APP_V = 53;
 async function checkUpdate() {
   try {
     const r = await fetch(new URL('/version.json?t=' + Date.now(), location.href), { cache: 'no-store' });
