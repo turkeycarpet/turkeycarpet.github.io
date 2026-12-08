@@ -178,7 +178,7 @@ function animateIn() {
   });
 }
 
-function go(screen) { S.screen = screen; S.anim = true; render(); window.scrollTo(0, 0); }
+function go(screen) { if (screen === 'items') { screen = 'settings'; S.sub = 'items'; } S.screen = screen; S.anim = true; render(); window.scrollTo(0, 0); }
 
 
 /* ---------- Google Sheet connection (all shops share one stock) ---------- */
@@ -1441,7 +1441,7 @@ setInterval(() => { if (document.visibilityState === 'visible') sync(false); }, 
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(false); });
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 // Auto-update: if a newer version is live, clear old copies and open the fresh page (works for links opened before and the Android app).
-const APP_V = 53;
+const APP_V = 54;
 async function checkUpdate() {
   try {
     const r = await fetch(new URL('/version.json?t=' + Date.now(), location.href), { cache: 'no-store' });

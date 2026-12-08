@@ -3,8 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Install Turkey Carpet App</title>
-<meta name="description" content="Install the Turkey Carpet stock app on your phone.">
+<title>Turkey Carpet – Apps</title>
+<meta name="description" content="Download the Turkey Carpet stock apps.">
+<meta property="og:title" content="Turkey Carpet – Apps">
+<meta property="og:description" content="Turkey Tracker and the all-shops stock app">
+<meta property="og:image" content="https://turkeycarpet.github.io/icon-512.png">
 <meta name="theme-color" content="#F1F7FF">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icon-192.png?v=2">
@@ -36,6 +39,10 @@ ol b{color:var(--blue)}
 .feat{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center;font-size:12px;font-weight:600;color:var(--muted)}
 .feat span{display:block;font-size:20px;margin-bottom:4px}
 .feat div{background:#F4F9FF;border-radius:14px;padding:10px 6px}
+.app{display:flex;flex-direction:column;gap:10px}.app .top{display:flex;align-items:center;gap:14px}.app .top img{width:64px;height:64px;border-radius:18px;box-shadow:0 8px 18px rgba(31,79,216,.18)}
+.app h2{font-family:'Space Grotesk',sans-serif;font-size:21px;margin:0}.app .tag{display:inline-block;margin-top:4px;font-size:11.5px;font-weight:700;color:var(--blue);background:#EAF2FF;border-radius:999px;padding:3px 9px}
+.red{background:linear-gradient(135deg,#F0313B,#C8102E);color:#fff;box-shadow:0 8px 18px rgba(227,6,19,.28)}
+.ttl{font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--muted);margin:4px 4px -4px}
 svg{flex:none}
 </style>
 </head>
@@ -43,17 +50,20 @@ svg{flex:none}
 <div class="wrap">
   <div class="card head"><img src="../logo-wide.png" alt="Turkey Carpet Centre"></div>
 
-  <div class="card hero">
-    <img class="icon" src="../icon-192.png?v=2" alt="Turkey Carpet app icon">
-    <h1>Turkey Carpet</h1>
-    <p class="sub">Live carpet stock for all shops — rolls and metres, today's sales and stock in.</p>
-    <div class="feat" style="width:100%;margin-top:4px">
-      <div><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1F4FD8" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="12" r="4"/><path d="M7 8h13v8H7"/></svg></span>Stock</div>
-      <div><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1F4FD8" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span>Sales</div>
-      <div><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1F4FD8" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>Shop login</div>
-    </div>
+  <div class="ttl">TURKEY SHOP</div>
+  <div class="card app">
+    <div class="top"><img src="../turkey/icon-192.png" alt=""><div><h2>Turkey Tracker</h2><span class="tag">TURKEY shop only</span></div></div>
+    <p class="sub">Stock, sales and stock in for the TURKEY shop.</p>
+    <a class="btn red" href="../turkey/turkey-tracker.apk" download><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 4v12M6 10l6 6 6-6M4 20h16"/></svg>Download Android app</a>
+    <a class="btn ghost" href="../turkey/">Open in browser</a>
+  </div>
+
+  <div class="ttl">ALL SHOPS</div>
+  <div class="card app">
+    <div class="top"><img src="../icon-192.png?v=2" alt=""><div><h2>Turkey Carpet</h2><span class="tag">TURKEY · RAFA MART · PARAVATHANI · VDK GODOWN</span></div></div>
+    <p class="sub">Live stock for all shops — rolls and metres, today's sales and stock in.</p>
     <div id="installed" class="ok">App is installed. Open it from your home screen.</div>
-    <button id="installBtn" class="btn primary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 4v12M6 10l6 6 6-6M4 20h16"/></svg>Install App</button>
+    <button id="installBtn" class="btn primary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 4v12M6 10l6 6 6-6M4 20h16"/></svg>Install app</button>
     <a class="btn ghost" href="../">Open in browser</a>
   </div>
 
@@ -63,19 +73,21 @@ svg{flex:none}
       <button id="tabI" role="tab" aria-selected="false">iPhone</button>
     </div>
     <div id="stepsA" style="margin-top:14px">
+      <p class="sub" style="margin:0 0 10px"><b>Turkey Tracker:</b> tap <b>Download Android app</b>, open the file, allow <b>Install unknown apps</b> if asked, then <b>Install</b>.</p>
       <ol>
         <li>Open this page in <b>Chrome</b>.</li>
-        <li>Tap <b>Install App</b> above. If nothing happens, tap <b>⋮</b> (top right).</li>
+        <li>Tap <b>Install app</b> above (All shops). If nothing happens, tap <b>⋮</b> (top right).</li>
         <li>Choose <b>Install app</b> or <b>Add to Home screen</b> → <b>Install</b>.</li>
-        <li>Open <b>Turkey Carpet</b> from your home screen.</li>
+        <li>Open it from your home screen.</li>
       </ol>
     </div>
     <div id="stepsI" style="margin-top:14px;display:none">
+      <p class="sub" style="margin:0 0 10px">The Android download does not work on iPhone. For <b>Turkey Tracker</b>, first tap its <b>Open in browser</b>, then do these steps on that page. For <b>all shops</b>, do them on this page.</p>
       <ol>
-        <li>Open this page in <b>Safari</b>.</li>
+        <li>Open the page in <b>Safari</b>.</li>
         <li>Tap the <b>Share</b> button (square with an arrow).</li>
         <li>Scroll and tap <b>Add to Home Screen</b> → <b>Add</b>.</li>
-        <li>Open <b>Turkey Carpet</b> from your home screen.</li>
+        <li>Open it from your home screen.</li>
       </ol>
     </div>
   </div>
@@ -100,7 +112,6 @@ svg{flex:none}
   tabI.addEventListener('click', () => show(true));
   show(isIOS);
 
-  if (standalone) { location.replace('../'); }
 
   let deferred = null;
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; });
